@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>imagames</title>
+<style>
+:root{--bg:#07020f;--card:#10061f;--line:#3b1a6b;--fg:#fff;--mut:#b49bd6;--or:#c15bff;--glow:#b44cff;--ok:#4ade80}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 500px at 50% -120px,#5a1fb8,transparent 70%),radial-gradient(700px 500px at 100% 100%,#35107a,transparent 70%),var(--bg);background-attachment:fixed;color:var(--fg);font:15px/1.45 "Trebuchet MS",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#07020fee;backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:14px 16px 12px}
+.top{padding:18px 16px 4px;max-width:1300px;margin:auto}
+.logo{margin:0 0 14px;text-align:center;font:900 54px/1 Impact,"Arial Black",sans-serif;letter-spacing:2px}
+.logo span{text-shadow:0 0 6px currentColor,0 0 16px var(--glow),0 0 34px var(--glow)}
+.logo .a{color:#e2b3ff}.logo .b{color:#b44cff}
+#car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 2px 14px}
+#car::-webkit-scrollbar{display:none}
+.slide{flex:0 0 78%;max-width:420px;aspect-ratio:16/9;scroll-snap-align:center;border:2px solid var(--glow);border-radius:16px;box-shadow:0 0 14px var(--glow),0 0 30px #b44cff55;background:#1b0a35 center/cover no-repeat;color:#fff;cursor:pointer;position:relative;overflow:hidden;padding:0;font:inherit}
+.slide span{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 10px;background:linear-gradient(transparent,#000d);font-weight:700;text-align:left}
+.row{display:flex;gap:8px;max-width:760px;margin:auto}
+#q{flex:1;background:var(--card);color:var(--fg);border:1.5px solid var(--glow);box-shadow:0 0 10px #b44cff66;border-radius:12px;padding:12px 14px;font:inherit}
+#fbtn{position:relative;width:48px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--fg);cursor:pointer;display:grid;place-items:center}
+#fbtn[aria-expanded=true]{border-color:var(--or);color:var(--or)}
+#fbtn i{position:absolute;top:-6px;right:-6px;background:var(--or);color:#000;font:700 11px sans-serif;min-width:18px;height:18px;border-radius:9px;display:none;place-items:center}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+#panel{display:none;max-width:760px;margin:10px auto 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+#panel.on{display:block}
+.grp{margin-bottom:12px}.grp b{display:block;color:var(--mut);font-size:12px;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:transparent;border:1px solid var(--line);color:var(--fg);border-radius:20px;padding:7px 14px;font:inherit;cursor:pointer}
+.chip.on{background:var(--or);border-color:var(--or);color:#000;font-weight:700}
+.chip:disabled{opacity:.35;cursor:not-allowed}
+#sort{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+.clr{background:none;border:0;color:var(--or);cursor:pointer;font:inherit;padding:0}
+main{max-width:1300px;margin:auto;padding:16px}
+#count{color:var(--mut);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px}
+.card{background:var(--card);border:1.5px solid var(--glow);box-shadow:0 0 8px var(--glow),0 0 20px #b44cff44,inset 0 0 10px #b44cff22;border-radius:14px;overflow:hidden;cursor:pointer;text-align:left;color:inherit;padding:0;font:inherit;display:flex;flex-direction:column}
+.card:hover{box-shadow:0 0 12px var(--glow),0 0 30px #b44cffaa,inset 0 0 14px #b44cff44}
+.cv{aspect-ratio:3/4;background:#2a1d4a center/cover no-repeat;position:relative;display:grid;place-items:center;color:var(--mut);font-size:12px;padding:8px;text-align:center}
+.tag{position:absolute;top:8px;left:8px;background:var(--or);color:#000;font-weight:800;font-size:12px;padding:2px 8px;border-radius:6px}
+.out{position:absolute;bottom:8px;left:8px;background:#000a;font-size:11px;padding:2px 8px;border-radius:6px}
+.inf{padding:10px 12px 12px}.t{font-weight:700;font-size:14px;margin-bottom:2px}
+.pl{color:var(--mut);font-size:12px}
+.pr{margin-top:6px;font:800 19px Impact,sans-serif;color:var(--or)}
+.pr small{font:12px sans-serif;color:var(--mut);margin-right:4px}
+#more{display:block;margin:20px auto;background:var(--or);color:#000;border:0;border-radius:12px;padding:12px 28px;font:700 15px inherit;cursor:pointer}
+#msg{color:var(--mut);text-align:center;padding:10px}
+#ov{position:fixed;inset:0;background:#000b;display:none;z-index:20;align-items:flex-end;justify-content:center}
+#ov.on{display:flex}
+#md{background:var(--bg);border:1px solid var(--line);width:100%;max-width:880px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;position:relative}
+#x{position:absolute;top:10px;right:10px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:20px;cursor:pointer}
+.mi{display:grid;grid-template-columns:1fr}
+.mi .big{aspect-ratio:3/4;max-height:60vh;width:100%;object-fit:contain;background:#2a1d4a;display:grid;place-items:center;color:var(--mut)}
+.mr{padding:18px}
+.mr h2{margin:0 0 4px;font-size:22px}
+.ds{color:var(--mut);margin:6px 0 16px}
+.mp{font:900 34px Impact,sans-serif;color:var(--or);text-shadow:0 0 12px #b44cff88}.mp s{font:14px sans-serif;color:var(--mut);margin-left:8px}
+.sb{margin:10px 0;font-size:13px;font-weight:700}
+.buy{width:100%;margin-top:14px;background:var(--or);color:#000;border:0;border-radius:12px;padding:14px;font:800 16px inherit;cursor:pointer}
+.buy:disabled{opacity:.4}
+@media(min-width:720px){#ov{align-items:center}#md{border-radius:20px}.mi{grid-template-columns:340px 1fr}.mi .big{max-height:none;height:100%}}
+.logo{font-size:30px;text-align:left;margin:0 0 10px;letter-spacing:1px}
+header{padding-bottom:6px}
+#panel{max-height:62vh;overflow:auto}
+#nav{display:flex;gap:6px;max-width:760px;margin:10px auto 0;overflow-x:auto;scrollbar-width:none}
+#nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);font:800 13px "Trebuchet MS",sans-serif;letter-spacing:1.5px;text-transform:uppercase;padding:8px 12px;cursor:pointer;white-space:nowrap}
+#nav button.on{color:#fff;border-color:var(--or);text-shadow:0 0 10px var(--glow)}
+.btn{background:linear-gradient(90deg,#8a3cff,#d946ef);color:#fff;border:0;border-radius:12px;padding:13px 20px;font:800 14px "Trebuchet MS",sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;box-shadow:0 0 16px #b44cff88}
+#hero{max-width:1300px;margin:auto;padding:14px 16px 0}
+.hs{flex:0 0 100%;scroll-snap-align:center;text-align:center;padding:16px 10px 20px;border:1.5px solid var(--glow);border-radius:20px;background:linear-gradient(180deg,#1d0b3a,#0a0415);box-shadow:0 0 16px #b44cff66}
+.him{display:block;margin:0 auto 14px;height:min(44vh,360px);aspect-ratio:3/4;border:2px solid var(--glow);border-radius:16px;box-shadow:0 0 18px #b44cffaa;background:#2a1050 center/cover no-repeat;padding:0;cursor:pointer;color:#fff;font-weight:700}
+.bd{display:inline-block;border:1px solid var(--line);background:#2a1050;border-radius:20px;padding:6px 14px;font:700 11px "Trebuchet MS",sans-serif;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px}
+.hs h2{margin:0 0 8px;font:900 24px/1.15 Impact,"Arial Black",sans-serif}
+.hp{color:var(--mut);margin-bottom:14px;font-size:12px;letter-spacing:2px}.hp b{color:#fff;font:900 32px Impact,sans-serif;letter-spacing:0;margin:0 6px;text-shadow:0 0 12px var(--glow)}
+.sh{font:900 26px Impact,"Arial Black",sans-serif;margin:34px 0 14px;scroll-margin-top:190px}
+#cdw{border:1.5px solid var(--glow);border-radius:18px;padding:16px;text-align:center;background:#12062a;box-shadow:0 0 16px #b44cff55;margin-top:22px}
+.cl{font-weight:800;letter-spacing:2px;text-transform:uppercase;font-size:13px}
+.ct{display:flex;justify-content:center;gap:14px;margin-top:10px}
+.ct div{min-width:56px}.ct b{display:block;font:900 34px Impact,sans-serif;color:#e2b3ff;text-shadow:0 0 12px var(--glow)}.ct small{color:var(--mut);font-size:11px;letter-spacing:1.5px}
+.hrow{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 16px;scrollbar-width:thin}
+.pc{flex:0 0 78%;max-width:320px;scroll-snap-align:start;background:var(--card);border:1.5px solid var(--glow);border-radius:16px;box-shadow:0 0 10px var(--glow),0 0 24px #b44cff44;overflow:hidden;text-align:left;padding:0;color:inherit;font:inherit;display:flex;flex-direction:column}
+.pc .cv{aspect-ratio:4/3;cursor:pointer}
+.pc .inf{display:flex;flex-direction:column;flex:1;gap:4px}
+.pc s{color:var(--mut);font-size:13px}
+.pc .pr{font-size:26px;margin:0}
+.pc .btn{margin-top:8px;width:100%}
+.pct{position:absolute;top:8px;left:8px;background:linear-gradient(90deg,#8a3cff,#d946ef);color:#fff;font-weight:800;font-size:13px;padding:3px 9px;border-radius:8px}
+.oc{display:inline-block;margin:6px 0 10px;border:1.5px dashed var(--glow);border-radius:10px;padding:6px 14px;font:900 22px Impact,sans-serif;letter-spacing:2px;color:#e2b3ff;text-shadow:0 0 10px var(--glow)}
+.ol{padding-left:20px;color:var(--mut);margin:14px 0 18px}.ol li{margin-bottom:6px}
+#ig{position:fixed;right:16px;bottom:18px;z-index:30;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(45deg,#f9a825,#e1306c 50%,#833ab4);box-shadow:0 0 18px #b44cffaa,0 4px 14px #000a}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="logo" aria-label="imagames"><span class="a">ima</span><span class="b">games</span></h1>
+  <div class="row">
+    <input id="q" type="search" placeholder="Buscar juego" aria-label="Buscar juego">
+    <button id="fbtn" aria-label="Filtros" aria-expanded="false" aria-controls="panel">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><i id="nf"></i>
+    </button>
+  </div>
+  <nav id="nav"><button class="on" data-n="home">Inicio</button><button data-n="sale">Ofertas</button><button data-n="PS5">PS5</button><button data-n="PS4">PS4</button><button data-n="all">Catálogo</button></nav>
+  <div id="panel">
+    <div class="grp"><b>Consola</b><div class="chips" id="fp"></div></div>
+    <div class="grp"><b>Licencia</b><div class="chips" id="fl"></div></div>
+    <div class="grp"><b>Mostrar</b><div class="chips" id="fo"></div></div>
+    <div class="grp"><b>Ordenar por</b><select id="sort">
+      <option value="rank">Más vendidos</option><option value="pa">Precio: menor a mayor</option>
+      <option value="pd">Precio: mayor a menor</option><option value="az">A–Z</option></select></div>
+    <button class="clr" id="clr">Borrar filtros</button>
+  </div>
+</header>
+<section id="hero" aria-label="Juegos destacados"><div id="car"></div></section>
+<main>
+  <div id="cdw" hidden><div class="cl">Las ofertas terminan en</div><div class="ct" id="ct"></div></div>
+  <section id="s-sale" hidden><h2 class="sh">Ofertas destacadas</h2><div class="hrow" id="rsale"></div></section>
+  <section id="s-top" hidden><h2 class="sh">Los más vendidos</h2><div class="hrow" id="rtop"></div></section>
+  <h2 class="sh" id="catalogo">Catálogo</h2>
+  <p id="count"></p><div id="grid" class="grid"></div>
+  <button id="more" hidden>Ver más juegos</button><p id="msg" hidden></p>
+</main>
+<div id="ov"><div id="md" role="dialog" aria-modal="true"><button id="x" aria-label="Cerrar">✕</button><div id="mc"></div></div></div>
+<script>
+const IG = "ima._.games";   // tu usuario de Instagram
+const PAGO = "Transferí el monto al alias: matias.croglan";            // datos de pago que ve el cliente, ej: "Transferí a alias: imagames.pago (Titular: Tu Nombre)". Si queda vacío, dice que se los pasás por Instagram.
+const TRAMOS = [[10000,3000],[20000,3500],[30000,5500],[Infinity,10000]]; // [precio hasta, aumento]
+const REFRESH_MIN = 5, PAGE = 48;
+
+const DEMO=[
+ {provider_product_id:"fc26",title:"EA SPORTS FC 26",platform:"PS5",license:"Primario",price_ars:10000,regular_price_ars:14000,on_sale:true,available_count:12,delivery_eta:"instantáneo",sales_rank:1},
+ {provider_product_id:"fc26",title:"EA SPORTS FC 26",platform:"PS4",license:"Secundario",price_ars:6000,available_count:0,delivery_eta:"aprox 40m",sales_rank:1},
+ {provider_product_id:"mk11",title:"Mortal Kombat 11",platform:"PS4",license:"Secundario",price_ars:3000,available_count:5,delivery_eta:"instantáneo",sales_rank:37}];
+
+const $=id=>document.getElementById(id);
+const fmt=n=>"$"+Math.round(n).toLocaleString("es-AR");
+const norm=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sell=n=>n==null?null:n+TRAMOS.find(t=>n<t[0])[1];
+const LIC={Primario:"Primaria",Secundario:"Secundaria"};
+
+let games=[], F={plat:"",lic:"",stock:false,sale:false}, shown=PAGE, open=null, sel={};
+
+function group(items){
+  const m=new Map();
+  for(const i of items){
+    const k=i.provider_product_id||i.title; let g=m.get(k);
+    if(!g){g={id:k,title:i.title,cover:null,thumb:null,rank:null,v:[]};m.set(k,g)}
+    g.cover=g.cover||i.cover_url; g.thumb=g.thumb||i.cover_thumb_url||i.cover_url;
+    if(i.sales_rank!=null) g.rank=Math.min(g.rank??1e9,i.sales_rank);
+    g.v.push(i);
+  }
+  return [...m.values()];
+}
+const vOK=v=>(!F.plat||v.platform===F.plat)&&(!F.lic||v.license===F.lic)&&(!F.stock||v.available_count>0)&&(!F.sale||v.on_sale);
+const minP=vs=>{const p=vs.map(v=>v.price_ars).filter(x=>x!=null);return p.length?Math.min(...p):null};
+
+async function load(){
+  try{
+    const r=await fetch("/api/catalog"); const d=await r.json(); if(!d.ok) throw 0;
+    games=group(d.items); $("msg").hidden=true;
+  }catch(e){ if(!games.length){games=group(DEMO);$("msg").hidden=false;$("msg").textContent="No se pudo cargar el catálogo. Mostrando ejemplo."} }
+  render(); buildRows(); buildCar(); if(open) renderModal();
+}
+
+function render(){
+  const q=norm($("q").value);
+  let list=games.filter(g=>(!q||norm(g.title).includes(q))&&g.v.some(vOK));
+  const P=g=>minP(g.v.filter(vOK)), big=1e12, s=$("sort").value;
+  list.sort((a,b)=>s==="pa"?(P(a)??big)-(P(b)??big):s==="pd"?(P(b)??-1)-(P(a)??-1):s==="az"?a.title.localeCompare(b.title):(a.rank??big)-(b.rank??big));
+  $("count").textContent=list.length+" juego"+(list.length===1?"":"s");
+  $("grid").innerHTML=list.slice(0,shown).map(g=>{
+    const vs=g.v.filter(vOK), p=sell(minP(vs)), stock=vs.some(v=>v.available_count>0), sale=vs.some(v=>v.on_sale);
+    const plats=[...new Set(vs.map(v=>v.platform))].join(" · ");
+    return `<button class="card" data-id="${esc(g.id)}"><div class="cv"${g.thumb?` style="background-image:url('${esc(g.thumb)}')"`:""}>${g.thumb?"":esc(g.title)}${sale?'<span class="tag">OFERTA</span>':""}${stock?"":'<span class="out">A pedido</span>'}</div>
+    <div class="inf"><div class="t">${esc(g.title)}</div><div class="pl">${esc(plats)}</div><div class="pr">${p==null?"Consultar":`<small>desde</small>${fmt(p)}`}</div></div></button>`;
+  }).join("");
+  $("more").hidden=list.length<=shown;
+  const n=(F.plat?1:0)+(F.lic?1:0)+(F.stock?1:0)+(F.sale?1:0);
+  $("nf").style.display=n?"grid":"none"; $("nf").textContent=n;
+}
+
+function chips(id,opts,get,set){
+  $(id).innerHTML=opts.map(([val,lab])=>`<button class="chip${get()===val?" on":""}" data-v="${val}">${lab}</button>`).join("");
+  $(id).onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const v=b.dataset.v;set(get()===v?"":v);shown=PAGE;drawFilters();render()};
+}
+function drawFilters(){
+  chips("fp",[["PS4","PS4"],["PS5","PS5"]],()=>F.plat,v=>F.plat=v);
+  chips("fl",[["Primario","Primaria"],["Secundario","Secundaria"]],()=>F.lic,v=>F.lic=v);
+  chips("fo",[["stock","Con stock"],["sale","En oferta"]],()=>F.stock?"stock":F.sale?"sale":"",v=>{F.stock=v==="stock";F.sale=v==="sale"});
+}
+
+function renderModal(){
+  const g=games.find(x=>x.id===open); if(!g){closeM();return}
+  if(ord) return renderOrder();
+  const plats=[...new Set(g.v.map(v=>v.platform))].sort(), lics=[...new Set(g.v.map(v=>v.license))].sort();
+  const find=(p,l)=>g.v.find(v=>v.platform===p&&v.license===l);
+  if(!sel.plat||!sel.lic||!find(sel.plat,sel.lic)){
+    const d=g.v.filter(v=>v.available_count>0).sort((a,b)=>a.price_ars-b.price_ars)[0]||[...g.v].sort((a,b)=>(a.price_ars??1e12)-(b.price_ars??1e12))[0];
+    sel={plat:d.platform,lic:d.license};
+  }
+  const v=find(sel.plat,sel.lic), p=sell(v.price_ars), rp=v.on_sale?sell(v.regular_price_ars):null, inS=v.available_count>0;
+  const desc=`Juego digital para ${plats.join(" y ")}. Licencia ${lics.map(l=>LIC[l]||l).join(" o ").toLowerCase()}. ${inS?"Entrega inmediata.":"Se entrega "+(v.delivery_eta||"a pedido")+"."}`;
+  const chip=(val,lab,on,ok,k)=>`<button class="chip${on?" on":""}" data-k="${k}" data-v="${val}"${ok?"":" disabled"}>${lab}</button>`;
+  $("mc").innerHTML=`<div class="mi">
+   ${g.cover?`<img class="big" src="${esc(g.cover)}" alt="${esc(g.title)}">`:`<div class="big">${esc(g.title)}</div>`}
+   <div class="mr"><h2>${esc(g.title)}</h2><p class="ds">${esc(desc)}</p>
+    <div class="grp"><b>Consola</b><div class="chips">${plats.map(x=>chip(x,x,x===sel.plat,lics.some(l=>find(x,l)),"plat")).join("")}</div></div>
+    <div class="grp"><b>Licencia</b><div class="chips">${lics.map(x=>chip(x,LIC[x]||x,x===sel.lic,plats.some(pp=>find(pp,x)),"lic")).join("")}</div></div>
+    <div class="mp">${p==null?"Consultar":fmt(p)}${rp?`<s>${fmt(rp)}</s>`:""}</div>
+    <div class="sb" style="color:${inS?"var(--ok)":"var(--mut)"}">${inS?`En stock (${v.available_count}) · entrega inmediata`:"Sin stock · "+esc(v.delivery_eta||"a pedido")}</div>
+    <button class="buy" id="buy">Comprar</button>
+   </div></div>`;
+  $("mc").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
+    sel[b.dataset.k]=b.dataset.v;
+    const o=b.dataset.k==="plat"?"lic":"plat"; // si la combinación no existe, ajusta la otra opción
+    if(!find(sel.plat,sel.lic)){const alt=g.v.find(x=>x[b.dataset.k==="plat"?"platform":"license"]===b.dataset.v); sel={plat:alt.platform,lic:alt.license}}
+    renderModal()});
+  $("buy").onclick=()=>{
+    const code="IMG-"+Math.random().toString(36).slice(2,7).toUpperCase();
+    ord={code,title:g.title,plat:v.platform,lic:LIC[v.license]||v.license,price:p==null?"Consultar":fmt(p),sku:v.provider_variant_id||g.title};
+    renderModal();
+  };
+}
+let ord=null;
+function renderOrder(){
+  const o=ord, msg=`Hola! Ya pagué.\nJuego: ${o.title}\nConsola: ${o.plat}\nLicencia: ${o.lic}\nPrecio: ${o.price}\nCódigo de pedido: ${o.code}\nRef: ${o.sku}`;
+  $("mc").innerHTML=`<div class="mr" style="padding:26px 20px 24px"><h2>Tu pedido</h2><div class="oc">${esc(o.code)}</div>
+   <p class="ds"><b style="color:#fff">${esc(o.title)}</b><br>${esc(o.plat)} · Licencia ${esc(o.lic)}</p><div class="mp">${esc(o.price)}</div>
+   <ol class="ol"><li>${esc(PAGO||"Pedime los datos de pago por Instagram.")}</li><li>Hacé el pago por el monto indicado.</li><li>Tocá <b>Ya pagué</b> y mandame el comprobante.</li><li>Cuando vea que el pago llegó, te mando el juego.</li></ol>
+   <button class="btn" id="paid" style="width:100%">Ya pagué</button>
+   <div id="pf" hidden><p class="ds" style="color:#fff">Mandame el <b>comprobante de pago</b> por Instagram y escribí tu código <b>${esc(o.code)}</b> para identificar tu juego.</p>
+   <button class="btn" id="cp" style="width:100%;margin-bottom:10px">Copiar mi pedido</button>
+   <a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://instagram.com/${IG}" target="_blank" rel="noopener">Abrir Instagram @${esc(IG)}</a></div>
+   <button class="clr" id="bk" style="margin-top:16px">← Volver al juego</button></div>`;
+  $("paid").onclick=()=>{$("pf").hidden=false;$("paid").hidden=true};
+  $("cp").onclick=async()=>{try{await navigator.clipboard.writeText(msg);$("cp").textContent="Copiado ✓"}catch(e){prompt("Copiá tu pedido:",msg)}};
+  $("bk").onclick=()=>{ord=null;renderModal()};
+}
+function openM(id){open=id;sel={};ord=null;$("ov").classList.add("on");document.body.style.overflow="hidden";renderModal()}
+function closeM(){open=null;ord=null;$("ov").classList.remove("on");document.body.style.overflow=""}
+
+$("grid").onclick=e=>{const c=e.target.closest(".card");if(c)openM(c.dataset.id)};
+let carKey="";
+function pick(g){ // variante a mostrar: la de mayor descuento si hay oferta, si no la más barata
+  const sale=g.v.filter(v=>v.on_sale&&v.regular_price_ars&&v.price_ars!=null).sort((x,y)=>(y.regular_price_ars-y.price_ars)/y.regular_price_ars-(x.regular_price_ars-x.price_ars)/x.regular_price_ars);
+  return sale[0]||[...g.v].sort((x,y)=>(x.price_ars??1e12)-(y.price_ars??1e12))[0];
+}
+function pcard(g){
+  const v=pick(g), p=sell(v.price_ars), rp=v.on_sale?sell(v.regular_price_ars):null, pct=rp&&p?Math.round((1-p/rp)*100):0;
+  const plats=[...new Set(g.v.map(x=>x.platform))].sort().join(" / "), img=g.thumb||g.cover;
+  return `<div class="pc"><div class="cv" data-id="${esc(g.id)}"${img?` style="background-image:url('${esc(img)}')"`:""}>${img?"":esc(g.title)}${pct>0?`<span class="pct">-${pct}%</span>`:""}</div>
+  <div class="inf"><div class="pl">${esc(plats)}</div><div class="t">${esc(g.title)}</div>${rp?`<s>Lista ${fmt(rp)}</s>`:""}<div class="pr">${p==null?"Consultar":fmt(p)}</div>
+  <button class="btn" data-id="${esc(g.id)}">Comprar</button></div></div>`;
+}
+let endAt=0;
+function buildRows(){
+  const big=1e9, disc=g=>{const v=pick(g);return v.on_sale&&v.regular_price_ars?(v.regular_price_ars-v.price_ars)/v.regular_price_ars:0};
+  const sale=games.filter(g=>g.v.some(v=>v.on_sale)).sort((a,b)=>disc(b)-disc(a)).slice(0,15);
+  const top=games.filter(g=>g.rank!=null).sort((a,b)=>a.rank-b.rank).slice(0,15);
+  $("rsale").innerHTML=sale.map(pcard).join(""); $("s-sale").hidden=!sale.length;
+  $("rtop").innerHTML=top.map(pcard).join(""); $("s-top").hidden=!top.length;
+  const now=Date.now(); endAt=0;
+  for(const g of games)for(const v of g.v) if(v.on_sale&&v.offer_ends_at){const e=Date.parse(v.offer_ends_at); if(e>now&&(!endAt||e<endAt))endAt=e}
+  tick();
+}
+function tick(){
+  let d=endAt-Date.now(); $("cdw").hidden=!(endAt&&d>0); if(d<=0) return;
+  const u=[["Días",864e5],["Horas",36e5],["Min",6e4],["Seg",1e3]];
+  $("ct").innerHTML=u.map(([l,m])=>{const n=Math.floor(d/m);d-=n*m;return `<div><b>${String(n).padStart(2,"0")}</b><small>${l}</small></div>`}).join("");
+}
+setInterval(tick,1000);
+function buildCar(){
+  const list=games.filter(g=>g.cover||g.thumb).sort((a,b)=>(a.rank??1e9)-(b.rank??1e9)).slice(0,8), L=list.length?list:games.slice(0,6), key=L.map(g=>g.id).join();
+  if(key===carKey) return; carKey=key;
+  $("car").innerHTML=L.map(g=>{const v=pick(g),p=sell(v.price_ars),inS=g.v.some(x=>x.available_count>0),img=g.cover||g.thumb;
+    return `<div class="hs"><button class="him" data-id="${esc(g.id)}" aria-label="${esc(g.title)}"${img?` style="background-image:url('${esc(img)}')"`:""}>${img?"":esc(g.title)}</button>
+    <div class="bd">${inS?"Disponible ya · Entrega inmediata":"A pedido"}</div><h2>${esc(g.title)}</h2>
+    <div class="hp">DESDE<b>${p==null?"—":fmt(p)}</b>ARS</div><button class="btn" data-id="${esc(g.id)}">Ver juego</button></div>`}).join("");
+}
+let carPause=false,ci=0;
+["pointerdown","mouseenter","touchstart"].forEach(ev=>$("car").addEventListener(ev,()=>carPause=true,{passive:true}));
+["mouseleave","touchend"].forEach(ev=>$("car").addEventListener(ev,()=>carPause=false,{passive:true}));
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(()=>{
+  const c=$("car"),n=c.children.length; if(carPause||n<2||open) return;
+  ci=(ci+1)%n; c.scrollTo({left:c.children[ci].offsetLeft-c.offsetLeft-(c.clientWidth-c.children[ci].clientWidth)/2,behavior:"smooth"});
+},3500);
+document.addEventListener("click",e=>{const c=e.target.closest("#car [data-id],.hrow [data-id]");if(c)openM(c.dataset.id)});
+$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;const n=b.dataset.n;
+  F={plat:/^PS/.test(n)?n:"",lic:"",stock:false,sale:n==="sale"};shown=PAGE;drawFilters();render();
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));
+  if(n==="home")scrollTo({top:0,behavior:"smooth"});else $("catalogo").scrollIntoView({behavior:"smooth"})};
+$("x").onclick=closeM; $("ov").onclick=e=>{if(e.target.id==="ov")closeM()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeM()});
+$("fbtn").onclick=()=>{const on=$("panel").classList.toggle("on");$("fbtn").setAttribute("aria-expanded",on)};
+$("q").oninput=()=>{shown=PAGE;render()}; $("sort").onchange=()=>{shown=PAGE;render()};
+$("more").onclick=()=>{shown+=PAGE;render()};
+$("clr").onclick=()=>{F={plat:"",lic:"",stock:false,sale:false};$("sort").value="rank";shown=PAGE;drawFilters();render()};
+drawFilters(); load(); setInterval(load,REFRESH_MIN*60*1000);
+</script>
+<a id="ig" href="https://instagram.com/ima._.games" target="_blank" rel="noopener" aria-label="Consultas por Instagram">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg></a>
+</body>
+</html>
