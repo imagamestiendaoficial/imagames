@@ -89,6 +89,8 @@ header{padding-bottom:6px}
 .oc{display:inline-block;margin:6px 0 10px;border:1.5px dashed var(--glow);border-radius:10px;padding:6px 14px;font:900 22px Impact,sans-serif;letter-spacing:2px;color:#e2b3ff;text-shadow:0 0 10px var(--glow)}
 .ol{padding-left:20px;color:var(--mut);margin:14px 0 18px}.ol li{margin-bottom:6px}
 #ig{position:fixed;right:16px;bottom:18px;z-index:30;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(45deg,#f9a825,#e1306c 50%,#833ab4);box-shadow:0 0 18px #b44cffaa,0 4px 14px #000a}
+.fl{display:block;color:var(--mut);font-size:13px;margin-top:6px}
+.fi{display:block;width:100%;background:var(--card);color:var(--fg);border:1.5px solid var(--glow);border-radius:10px;padding:12px;font:inherit;margin:4px 0 10px}
 </style>
 </head>
 <body>
@@ -124,6 +126,7 @@ header{padding-bottom:6px}
 <script>
 const IG = "ima._.games";   // tu usuario de Instagram
 const PAGO = "Transferí el monto al alias: matias.croglan";            // datos de pago que ve el cliente, ej: "Transferí a alias: imagames.pago (Titular: Tu Nombre)". Si queda vacío, dice que se los pasás por Instagram.
+const FORM_URL = "https://formsubmit.co/el.mde34@gmail.com"; // donde llegan los comprobantes. Tras activarlo, cambialo por la dirección "alias" que te manda FormSubmit (oculta tu mail).
 const TRAMOS = [[10000,3000],[20000,3500],[30000,5500],[Infinity,10000]]; // [precio hasta, aumento]
 const REFRESH_MIN = 5, PAGE = 48;
 
@@ -222,20 +225,47 @@ function renderModal(){
     renderModal();
   };
 }
-let ord=null;
+async function shrink(f){ // achica fotos grandes del celular antes de enviarlas
+  if(!f.type.startsWith("image/")) return f;
+  try{const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement("canvas");
+    c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(x=>r(x?new File([x],"comprobante.jpg",{type:"image/jpeg"}):f),"image/jpeg",.82));
+  }catch(e){return f}
+}
+let ord=null, sentFlag=false;
 function renderOrder(){
   const o=ord, msg=`Hola! Ya pagué.\nJuego: ${o.title}\nConsola: ${o.plat}\nLicencia: ${o.lic}\nPrecio: ${o.price}\nCódigo de pedido: ${o.code}\nRef: ${o.sku}`;
   $("mc").innerHTML=`<div class="mr" style="padding:26px 20px 24px"><h2>Tu pedido</h2><div class="oc">${esc(o.code)}</div>
    <p class="ds"><b style="color:#fff">${esc(o.title)}</b><br>${esc(o.plat)} · Licencia ${esc(o.lic)}</p><div class="mp">${esc(o.price)}</div>
    <ol class="ol"><li>${esc(PAGO||"Pedime los datos de pago por Instagram.")}</li><li>Hacé el pago por el monto indicado.</li><li>Tocá <b>Ya pagué</b> y mandame el comprobante.</li><li>Cuando vea que el pago llegó, te mando el juego.</li></ol>
    <button class="btn" id="paid" style="width:100%">Ya pagué</button>
-   <div id="pf" hidden><p class="ds" style="color:#fff">Mandame el <b>comprobante de pago</b> por Instagram y escribí tu código <b>${esc(o.code)}</b> para identificar tu juego.</p>
-   <button class="btn" id="cp" style="width:100%;margin-bottom:10px">Copiar mi pedido</button>
-   <a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://instagram.com/${IG}" target="_blank" rel="noopener">Abrir Instagram @${esc(IG)}</a></div>
+   <div id="pf" hidden><p class="ds" style="color:#fff">Completá estos datos y adjuntá el <b>comprobante de pago</b>. Con tu código <b>${esc(o.code)}</b> identifico tu juego.</p>
+   <form id="ff" action="${FORM_URL}" method="POST" enctype="multipart/form-data" target="fs">
+   <label class="fl">Nombre de quien hizo la transferencia<input class="fi" id="f-n" name="Nombre de quien transfirió" autocomplete="name"></label>
+   <label class="fl">Email donde querés recibir el juego<input class="fi" id="f-e" name="email" type="email" autocomplete="email" inputmode="email"></label>
+   <label class="fl">Comprobante de pago (foto o PDF)<input class="fi" id="f-f" name="Comprobante" type="file" accept="image/*,application/pdf"></label>
+   <input type="hidden" name="_subject" value="Nuevo pago imagames ${esc(o.code)}"><input type="hidden" name="_captcha" value="false"><input type="hidden" name="_template" value="table">
+   <input type="hidden" name="Código" value="${esc(o.code)}"><input type="hidden" name="Juego" value="${esc(o.title)}"><input type="hidden" name="Consola" value="${esc(o.plat)}">
+   <input type="hidden" name="Licencia" value="${esc(o.lic)}"><input type="hidden" name="Precio" value="${esc(o.price)}"><input type="hidden" name="Ref" value="${esc(String(o.sku))}">
+   <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off"></form>
+   <button class="btn" id="send" style="width:100%">Enviar comprobante</button><p id="fm" class="ds" role="status"></p>
+   <details><summary class="clr">¿Preferís mandarlo por Instagram?</summary><div style="margin-top:10px"><button class="btn" id="cp" style="width:100%;margin-bottom:10px">Copiar mi pedido</button>
+   <a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://instagram.com/${IG}" target="_blank" rel="noopener">Abrir Instagram @${esc(IG)}</a></div></details></div>
    <button class="clr" id="bk" style="margin-top:16px">← Volver al juego</button></div>`;
   $("paid").onclick=()=>{$("pf").hidden=false;$("paid").hidden=true};
   $("cp").onclick=async()=>{try{await navigator.clipboard.writeText(msg);$("cp").textContent="Copiado ✓"}catch(e){prompt("Copiá tu pedido:",msg)}};
   $("bk").onclick=()=>{ord=null;renderModal()};
+  $("send").onclick=async()=>{
+    const n=$("f-n").value.trim(), em=$("f-e").value.trim(), m=$("fm"); let f=$("f-f").files[0];
+    if(!n||!/^\S+@\S+\.\S+$/.test(em)||!f){m.textContent="Completá tu nombre, un email válido y adjuntá el comprobante.";return}
+    $("send").disabled=true; m.textContent="Enviando…"; f=await shrink(f);
+    if(f.size>6*1024*1024){m.textContent="El archivo pesa demasiado (máx. 6 MB). Mandá una captura más liviana.";$("send").disabled=false;return}
+    try{const dt=new DataTransfer();dt.items.add(f);$("f-f").files=dt.files}catch(e){}
+    sentFlag=true; $("ff").submit();
+    $("fs").onload=()=>{ if(!sentFlag) return; sentFlag=false;
+      $("pf").innerHTML=`<p class="ds" style="color:#fff">✅ <b>¡Comprobante enviado!</b><br>Tu código es <b>${esc(o.code)}</b>. Cuando confirme que el pago llegó, te mando el juego al mail <b>${esc(em)}</b>. Si en un rato no tenés novedades, escribime por Instagram.</p>
+      <a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://instagram.com/${IG}" target="_blank" rel="noopener">Consultas por Instagram</a>`};
+  };
 }
 function openM(id){open=id;sel={};ord=null;$("ov").classList.add("on");document.body.style.overflow="hidden";renderModal()}
 function closeM(){open=null;ord=null;$("ov").classList.remove("on");document.body.style.overflow=""}
@@ -298,6 +328,7 @@ $("more").onclick=()=>{shown+=PAGE;render()};
 $("clr").onclick=()=>{F={plat:"",lic:"",stock:false,sale:false};$("sort").value="rank";shown=PAGE;drawFilters();render()};
 drawFilters(); load(); setInterval(load,REFRESH_MIN*60*1000);
 </script>
+<iframe name="fs" id="fs" title="envío" hidden></iframe>
 <a id="ig" href="https://instagram.com/ima._.games" target="_blank" rel="noopener" aria-label="Consultas por Instagram">
 <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg></a>
 </body>
