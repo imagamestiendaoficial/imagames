@@ -135,10 +135,10 @@ header{padding-bottom:6px}
 </main>
 <div id="ov"><div id="md" role="dialog" aria-modal="true"><button id="x" aria-label="Cerrar">✕</button><div id="mc"></div></div></div>
 <script>
-const IG = "ima._.games";
-const PAGO = "Transferí el monto al alias: matias.croglan";
-const FORM_URL = "https://formsubmit.co/el.mde34@gmail.com";
-const TRAMOS = [[10000,3000],[20000,3500],[30000,5500],[Infinity,10000]];
+const IG = "ima._.games";   // tu usuario de Instagram
+const PAGO = "Transferí el monto al alias: matias.croglan";            // datos de pago que ve el cliente, ej: "Transferí a alias: imagames.pago (Titular: Tu Nombre)". Si queda vacío, dice que se los pasás por Instagram.
+const FORM_URL = "https://formsubmit.co/el.mde34@gmail.com"; // donde llegan los comprobantes. Tras activarlo, cambialo por la dirección "alias" que te manda FormSubmit (oculta tu mail).
+const TRAMOS = [[10000,3000],[20000,3500],[30000,5500],[Infinity,10000]]; // [precio hasta, aumento]
 const REFRESH_MIN = 5, PAGE = 48;
 
 const DEMO=[
@@ -228,12 +228,13 @@ function renderModal(){
    </div></div>`;
   $("mc").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
     sel[b.dataset.k]=b.dataset.v;
-    const o=b.dataset.k==="plat"?"lic":"plat";
+     const o=b.dataset.k==="plat"?"lic":"plat"; // si la combinación no existe, ajusta la otra opción
     if(!find(sel.plat,sel.lic)){const alt=g.v.find(x=>x[b.dataset.k==="plat"?"platform":"license"]===b.dataset.v); sel={plat:alt.platform,lic:alt.license}}
     renderModal()});
   $("buy").onclick=()=>{
     const code="IMG-"+Math.random().toString(36).slice(2,7).toUpperCase();
-    ord={code,items:    renderModal();
+    ord={code,items:[{title:g.title,plat:v.platform,lic:LIC[v.license]||v.license,price:p==null?"Consultar":fmt(p),sku:v.provider_variant_id||g.title}],total:p==null?"Consultar":fmt(p),fromCart:false};
+    renderModal();
   };
   $("addc").onclick=()=>{
     const key=g.id+"|"+v.platform+"|"+v.license;
@@ -243,7 +244,7 @@ function renderModal(){
     saveCart(); toast("Agregado al carrito ✓");
   };
 }
-async function shrink(f){
+async function shrink(f){ // achica fotos grandes del celular antes de enviarlas
   if(!f.type.startsWith("image/")) return f;
   try{const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement("canvas");
     c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);
@@ -316,7 +317,7 @@ function closeM(){open=null;ord=null;$("ov").classList.remove("on");document.bod
 
 $("grid").onclick=e=>{const c=e.target.closest(".card");if(c)openM(c.dataset.id)};
 let carKey="";
-function pick(g){
+function pick(g){ // variante a mostrar: la de mayor descuento si hay oferta, si no la más barata
   const sale=g.v.filter(v=>v.on_sale&&v.regular_price_ars&&v.price_ars!=null).sort((x,y)=>(y.regular_price_ars-y.price_ars)/y.regular_price_ars-(x.regular_price_ars-x.price_ars)/x.regular_price_ars);
   return sale[0]||[...g.v].sort((x,y)=>(x.price_ars??1e12)-(y.price_ars??1e12))[0];
 }
@@ -329,7 +330,7 @@ function pcard(g){
 }
 let endAt=0;
 function buildRows(){
-  const disc=g=>{const v=pick(g);return v.on_sale&&v.regular_price_ars?(v.regular_price_ars-v.price_ars)/v.regular_price_ars:0};
+  const big=1e9, disc=g=>{const v=pick(g);return v.on_sale&&v.regular_price_ars?(v.regular_price_ars-v.price_ars)/v.regular_price_ars:0};
   const sale=games.filter(g=>g.v.some(v=>v.on_sale)).sort((a,b)=>disc(b)-disc(a)).slice(0,15);
   const top=games.filter(g=>g.rank!=null).sort((a,b)=>a.rank-b.rank).slice(0,15);
   $("rsale").innerHTML=sale.map(pcard).join(""); $("s-sale").hidden=!sale.length;
