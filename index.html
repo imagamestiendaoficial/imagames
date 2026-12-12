@@ -157,7 +157,7 @@ img.aqr{width:200px;background:#fff;border-radius:8px;padding:6px}#adminroot pre
 <script>
 const IG = "ima._.games";   // tu usuario de Instagram
 const PAGO = "Transferí el monto al alias: matias.croglan";            // datos de pago que ve el cliente, ej: "Transferí a alias: imagames.pago (Titular: Tu Nombre)". Si queda vacío, dice que se los pasás por Instagram.
-const SB_URL = "";      // Project URL de Supabase (igual que en admin.html)
+const SB_URL = "https://gswheqzukhwrcwvkolmz.supabase.co";      // Project URL de Supabase (igual que en admin.html)
 const SB_KEY = "sb_publishable_aHjWpOnmdIQeDpngbuKH5w_sFKypEw2";      // anon public key de Supabase
 const FORM_URL = "https://formsubmit.co/el.mde34@gmail.com"; // donde llegan los comprobantes. Tras activarlo, cambialo por la dirección "alias" que te manda FormSubmit (oculta tu mail).
 const TRAMOS = [[10000,3000],[20000,3500],[30000,5500],[Infinity,10000]]; // [precio hasta, aumento]
@@ -390,7 +390,7 @@ function renderOrder(){
     $("fs").onload=()=>{ if(!sentFlag) return; sentFlag=false;
       if(o.fromCart){cart=[];saveCart()}
       $("pf").innerHTML=`<p class="ds" style="color:#fff">✅ <b>¡Comprobante enviado!</b><br>Tu código es <b>${esc(o.code)}</b>. Cuando confirme que el pago llegó, te mando ${o.items.length>1?"los juegos":"el juego"} al mail <b>${esc(em)}</b>. Si en un rato no tenés novedades, escribime por Instagram.</p>
-            <a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://instagram.com/${IG}" target="_blank" rel="noopener">Consultas por Instagram</a>`};
+      <a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://instagram.com/${IG}" target="_blank" rel="noopener">Consultas por Instagram</a>`};
   };
 }
 const OWNER="el.mde34@gmail.com";
