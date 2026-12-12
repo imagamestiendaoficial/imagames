@@ -34,7 +34,13 @@ header{position:sticky;top:0;z-index:5;background:#07020fee;backdrop-filter:blur
 .clr{background:none;border:0;color:var(--or);cursor:pointer;font:inherit;padding:0}
 main{max-width:1300px;margin:auto;padding:16px}
 #count{color:var(--mut);margin:0 0 12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}}
+.grid .cv{aspect-ratio:4/5}
+.grid .t{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
+.grid .inf{padding:8px 10px 10px}.grid .pr{font-size:19px;margin-top:2px}.grid .old{color:var(--mut);font-size:12px;display:block}
+.pbar{position:absolute;top:0;left:0;right:0;background:#1b0a35e6;color:#fff;font:700 11px "Trebuchet MS",sans-serif;letter-spacing:1px;padding:4px 8px;text-align:left}
+.pct2{position:absolute;top:26px;right:6px;background:linear-gradient(90deg,#8a3cff,#d946ef);color:#fff;font-weight:800;font-size:12px;padding:2px 7px;border-radius:6px}
 .card{background:var(--card);border:1.5px solid var(--glow);box-shadow:0 0 8px var(--glow),0 0 20px #b44cff44,inset 0 0 10px #b44cff22;border-radius:14px;overflow:hidden;cursor:pointer;text-align:left;color:inherit;padding:0;font:inherit;display:flex;flex-direction:column}
 .card:hover{box-shadow:0 0 12px var(--glow),0 0 30px #b44cffaa,inset 0 0 14px #b44cff44}
 .cv{aspect-ratio:3/4;background:#2a1d4a center/cover no-repeat;position:relative;display:grid;place-items:center;color:var(--mut);font-size:12px;padding:8px;text-align:center}
@@ -177,17 +183,67 @@ async function load(){
   render(); buildRows(); buildCar(); if(open&&!ord) renderModal();
 }
 
+
+// ===== Buscador inteligente: abreviaturas, números romanos y errores de tipeo =====
+const ALIAS={gta:["grand theft auto"],rdr:["red dead redemption"],rdr2:["red dead redemption 2"],cod:["call of duty"],mw:["modern warfare"],bo:["black ops"],
+ mk:["mortal kombat"],gow:["god of war"],tlou:["the last of us"],ac:["assassins creed"],re:["resident evil"],ff:["final fantasy"],fc:["ea sports fc","fifa"],fifa:["ea sports fc","fifa"],
+ pes:["efootball","pro evolution soccer"],dmc:["devil may cry"],hzd:["horizon zero dawn"],hfw:["horizon forbidden west"],mgs:["metal gear solid"],sf:["street fighter"],
+ dbz:["dragon ball z"],ds:["dark souls"],er:["elden ring"],nfs:["need for speed"],gt:["gran turismo"],mc:["minecraft"],fh:["forza horizon"],wd:["watch dogs"],sw:["star wars"],
+ spiderman:["spider man"],lou:["last of us"],cyberpunk:["cyberpunk 2077"],fortnite:["fortnite"],nba:["nba 2k"],hp:["harry potter","hogwarts legacy"],tw3:["the witcher 3"],
+ witcher:["witcher"],kh:["kingdom hearts"],sm:["spider man"],bf:["battlefield"],ow:["overwatch"],fnaf:["five nights at freddys"],lol:["lego"],ufc:["ufc"],wwe:["wwe"]};
+const ROM={ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9}, STOP=new Set(["the","de","of","and","y","la","el","edition","edicion","digital","ps3","ps4","ps5","pc","juego"]);
+const toks=s=>norm(s).replace(/['’]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean).map(t=>ROM[t]?String(ROM[t]):t);
+function lev(a,b,max){
+  if(Math.abs(a.length-b.length)>max) return max+1;
+  let p=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const c=[i];let m=i;
+    for(let j=1;j<=b.length;j++){const v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));c.push(v);if(v<m)m=v}
+    if(m>max) return max+1; p=c}
+  return p[b.length];
+}
+function tokScore(q,t){
+  if(q===t) return 1;
+  if(/^\d+$/.test(q)||/^\d+$/.test(t)) return 0;          // los números tienen que coincidir
+  if(q.length>=2&&t.startsWith(q)) return .92;
+  if(q.length>=3&&t.includes(q)) return .8;
+  if(q.length>=4){const mx=q.length<=5?1:q.length<=8?2:3, d=lev(q,t,mx); if(d<=mx) return 1-d/Math.max(q.length,t.length)}
+  return 0;
+}
+function qCands(q){
+  const t=toks(q).flatMap(w=>{const m=w.match(/^([a-z]+)(\d+)$/);return !ALIAS[w]&&m&&ALIAS[m[1]]?[m[1],m[2]]:[w]}); if(!t.length) return [];
+  let c=[[]];
+  for(const w of t){const o=ALIAS[w]?[...ALIAS[w].map(toks),[w]]:[[w]], n=[];
+    for(const x of c)for(const y of o) n.push([...x,...y]); c=n.slice(0,12)}
+  return c;
+}
+function gscore(g,C){
+  if(!g.tt){g.tt=toks(g.title);g.ts=g.tt.join(" ")}
+  let best=0;
+  for(const Q of C){
+    if((" "+g.ts+" ").includes(" "+Q.join(" ")+" ")){best=Math.max(best,1.2);continue}
+    let sum=0,n=0,ok=true;
+    for(const q of Q){let b=0;for(const t of g.tt){const x=tokScore(q,t);if(x>b)b=x;if(b===1)break}
+      if(b===0){if(STOP.has(q))continue;ok=false;break} sum+=b;n++}
+    if(ok&&n) best=Math.max(best,sum/n);
+  }
+  return best;
+}
+
 function render(){
-  const q=norm($("q").value);
-  let list=games.filter(g=>(!q||norm(g.title).includes(q))&&g.v.some(vOK));
+  const qs=$("q").value.trim(); let SC=null, fuzzy=false;
+  let list=games.filter(g=>g.v.some(vOK));
+  if(qs){const C=qCands(qs); SC=new Map(); let best=0;
+    for(const g of list){const x=gscore(g,C); if(x>0){SC.set(g,x); if(x>best)best=x}}
+    fuzzy=best>0&&best<1; const cut=best>=1?.9:.6; list=list.filter(g=>(SC.get(g)||0)>=cut)}
   const P=g=>minP(g.v.filter(vOK)), big=1e12, s=$("sort").value;
-  list.sort((a,b)=>s==="pa"?(P(a)??big)-(P(b)??big):s==="pd"?(P(b)??-1)-(P(a)??-1):s==="az"?a.title.localeCompare(b.title):(a.rank??big)-(b.rank??big));
-  $("count").textContent=list.length+" juego"+(list.length===1?"":"s");
+  list.sort((a,b)=>s==="pa"?(P(a)??big)-(P(b)??big):s==="pd"?(P(b)??-1)-(P(a)??-1):s==="az"?a.title.localeCompare(b.title):(SC&&(SC.get(b)-SC.get(a)))||(a.rank??big)-(b.rank??big));
+  $("count").textContent=list.length+" juego"+(list.length===1?"":"s")+(fuzzy?` parecidos a "${qs}"`:"");
   $("grid").innerHTML=list.slice(0,shown).map(g=>{
-    const vs=g.v.filter(vOK), p=sell(minP(vs)), stock=vs.some(v=>v.available_count>0), sale=vs.some(v=>v.on_sale);
-    const plats=[...new Set(vs.map(v=>v.platform))].join(" · ");
-    return `<button class="card" data-id="${esc(g.id)}"><div class="cv"${g.thumb?` style="background-image:url('${esc(g.thumb)}')"`:""}>${g.thumb?"":esc(g.title)}${sale?'<span class="tag">OFERTA</span>':""}${stock?"":'<span class="out">A pedido</span>'}</div>
-    <div class="inf"><div class="t">${esc(g.title)}</div><div class="pl">${esc(plats)}</div><div class="pr">${p==null?"Consultar":`<small>desde</small>${fmt(p)}`}</div></div></button>`;
+    const vs=g.v.filter(vOK), pv=vs.filter(v=>v.price_ars!=null).sort((x,y)=>x.price_ars-y.price_ars), v0=pv[0], stock=vs.some(v=>v.available_count>0);
+    const p=v0?sell(v0.price_ars):null, rp=v0&&v0.on_sale?sell(v0.regular_price_ars):null, pct=rp&&p?Math.round((1-p/rp)*100):0;
+    const many=new Set(pv.map(v=>v.price_ars)).size>1, plats=[...new Set(vs.map(v=>v.platform))].sort().join(" · ");
+    return `<button class="card" data-id="${esc(g.id)}"><div class="cv"${g.thumb?` style="background-image:url('${esc(g.thumb)}')"`:""}><span class="pbar">${esc(plats)}</span>${g.thumb?"":esc(g.title)}${pct>0?`<span class="pct2">-${pct}%</span>`:""}${stock?"":'<span class="out">A pedido</span>'}</div>
+    <div class="inf"><div class="t">${esc(g.title)}</div>${rp?`<s class="old">${fmt(rp)}</s>`:""}<div class="pr">${p==null?"Consultar":`${many?"<small>desde</small>":""}${fmt(p)}`}</div></div></button>`;
   }).join("");
   $("more").hidden=list.length<=shown;
   const n=(F.plat?1:0)+(F.lic?1:0)+(F.stock?1:0)+(F.sale?1:0);
@@ -228,7 +284,7 @@ function renderModal(){
    </div></div>`;
   $("mc").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
     sel[b.dataset.k]=b.dataset.v;
-     const o=b.dataset.k==="plat"?"lic":"plat"; // si la combinación no existe, ajusta la otra opción
+    const o=b.dataset.k==="plat"?"lic":"plat"; // si la combinación no existe, ajusta la otra opción
     if(!find(sel.plat,sel.lic)){const alt=g.v.find(x=>x[b.dataset.k==="plat"?"platform":"license"]===b.dataset.v); sel={plat:alt.platform,lic:alt.license}}
     renderModal()});
   $("buy").onclick=()=>{
@@ -249,7 +305,7 @@ async function shrink(f){ // achica fotos grandes del celular antes de enviarlas
   try{const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement("canvas");
     c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);
     return await new Promise(r=>c.toBlob(x=>r(x?new File([x],"comprobante.jpg",{type:"image/jpeg"}):f),"image/jpeg",.82));
-  }catch(e){return f}
+        }catch(e){return f}
 }
 const CK="imagames_cart_v1"; let cart=[];
 try{cart=JSON.parse(localStorage.getItem(CK)||"[]")}catch(e){}
@@ -369,7 +425,7 @@ $("x").onclick=closeM; $("ov").onclick=e=>{if(e.target.id==="ov")closeM()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeM()});
 $("cartbtn").onclick=openCart; updCart();
 $("fbtn").onclick=()=>{const on=$("panel").classList.toggle("on");$("fbtn").setAttribute("aria-expanded",on)};
-$("q").oninput=()=>{shown=PAGE;render()}; $("sort").onchange=()=>{shown=PAGE;render()};
+let qt;$("q").oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{shown=PAGE;render()},130)}; $("sort").onchange=()=>{shown=PAGE;render()};
 $("more").onclick=()=>{shown+=PAGE;render()};
 $("clr").onclick=()=>{F={plat:"",lic:"",stock:false,sale:false};$("sort").value="rank";shown=PAGE;drawFilters();render()};
 drawFilters(); load(); setInterval(load,REFRESH_MIN*60*1000);
