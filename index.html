@@ -107,10 +107,24 @@ header{padding-bottom:6px}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .qt{display:flex;align-items:center;gap:8px}.qt span{min-width:18px;text-align:center;font-weight:800}
 .qb{width:30px;height:30px;border-radius:8px;border:1px solid var(--glow);background:transparent;color:#fff;font-size:18px;line-height:1;cursor:pointer}
+body.adm>*:not(#adminroot){display:none!important}
+#adminroot{max-width:720px;margin:auto;padding:16px}#adminroot[hidden]{display:none}
+#adminroot h1{font:900 30px Impact,sans-serif;color:#e2b3ff;text-shadow:0 0 14px #b44cff;margin:6px 0 14px}
+#adminroot input{width:100%;background:#000;color:#fff;border:1.5px solid var(--line);border-radius:10px;padding:12px;font:inherit;margin:6px 0 12px}
+#adminroot button{background:linear-gradient(90deg,#8a3cff,#d946ef);color:#fff;border:0;border-radius:10px;padding:10px 14px;font:700 14px "Trebuchet MS",sans-serif;cursor:pointer}
+#adminroot button.g{background:transparent;border:1px solid var(--line);color:var(--mut)}
+.abox,.aord{background:var(--card);border:1.5px solid #b44cff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 0 12px #b44cff44}
+.abar,.aacts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.aacts{margin:10px 0 0}.am{color:var(--mut);font-size:13px}.aerr{color:#ff7a7a}
+.acode{font:900 20px Impact,sans-serif;color:#e2b3ff;letter-spacing:1px}.ast{float:right;font-size:12px;border:1px solid var(--or);border-radius:20px;padding:2px 10px}
+img.aqr{width:200px;background:#fff;border-radius:8px;padding:6px}#adminroot pre{white-space:pre-wrap;word-break:break-word;font-size:11px;max-height:260px;overflow:auto;background:#000;padding:10px;border-radius:8px}
+.tl{margin-bottom:6px}#acct{background:none;border:0;color:#e2b3ff;font:700 13px "Trebuchet MS",sans-serif;cursor:pointer;padding:2px 0;text-decoration:underline;text-shadow:0 0 8px var(--glow)}
+#adminroot select{width:100%;background:#000;color:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px;font:inherit;margin:6px 0 10px}
+.lk{word-break:break-all;background:#000;border-radius:8px;padding:8px;margin:8px 0;font-size:12px}
 </style>
 </head>
 <body>
 <header>
+  <div class="tl"><button id="acct">Iniciar sesión</button></div>
   <h1 class="logo" aria-label="imagames"><span class="a">ima</span><span class="b">games</span></h1>
   <div class="row">
     <input id="q" type="search" placeholder="Buscar juego" aria-label="Buscar juego">
@@ -143,6 +157,8 @@ header{padding-bottom:6px}
 <script>
 const IG = "ima._.games";   // tu usuario de Instagram
 const PAGO = "Transferí el monto al alias: matias.croglan";            // datos de pago que ve el cliente, ej: "Transferí a alias: imagames.pago (Titular: Tu Nombre)". Si queda vacío, dice que se los pasás por Instagram.
+const SB_URL = "";      // Project URL de Supabase (igual que en admin.html)
+const SB_KEY = "";      // anon public key de Supabase
 const FORM_URL = "https://formsubmit.co/el.mde34@gmail.com"; // donde llegan los comprobantes. Tras activarlo, cambialo por la dirección "alias" que te manda FormSubmit (oculta tu mail).
 const TRAMOS = [[10000,3000],[20000,3500],[30000,5500],[Infinity,10000]]; // [precio hasta, aumento]
 const REFRESH_MIN = 5, PAGE = 48;
@@ -180,7 +196,7 @@ async function load(){
     const r=await fetch("/api/catalog"); const d=await r.json(); if(!d.ok) throw 0;
     games=group(d.items); $("msg").hidden=true;
   }catch(e){ if(!games.length){games=group(DEMO);$("msg").hidden=false;$("msg").textContent="No se pudo cargar el catálogo. Mostrando ejemplo."} }
-  render(); buildRows(); buildCar(); if(open&&!ord) renderModal();
+  render(); buildRows(); buildCar(); if(open&&!ord&&open!=="__acct") renderModal();
 }
 
 
@@ -191,7 +207,7 @@ const ALIAS={gta:["grand theft auto"],rdr:["red dead redemption"],rdr2:["red dea
  dbz:["dragon ball z"],ds:["dark souls"],er:["elden ring"],nfs:["need for speed"],gt:["gran turismo"],mc:["minecraft"],fh:["forza horizon"],wd:["watch dogs"],sw:["star wars"],
  spiderman:["spider man"],lou:["last of us"],cyberpunk:["cyberpunk 2077"],fortnite:["fortnite"],nba:["nba 2k"],hp:["harry potter","hogwarts legacy"],tw3:["the witcher 3"],
  witcher:["witcher"],kh:["kingdom hearts"],sm:["spider man"],bf:["battlefield"],ow:["overwatch"],fnaf:["five nights at freddys"],lol:["lego"],ufc:["ufc"],wwe:["wwe"]};
-const ROM={ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9}, STOP=new Set(["the","de","of","and","y","la","el","edition","edicion","digital","ps3","ps4","ps5","pc","juego"]);
+const ROM={ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9}, STOP=new Set(["the","de","of","and","y","la","el","edition","edicion","digital","ps3","pc","juego"]);
 const toks=s=>norm(s).replace(/['’]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean).map(t=>ROM[t]?String(ROM[t]):t);
 function lev(a,b,max){
   if(Math.abs(a.length-b.length)>max) return max+1;
@@ -261,6 +277,7 @@ function drawFilters(){
 }
 
 function renderModal(){
+  if(open==="__acct") return renderAcct();
   if(open==="__cart") return ord?renderOrder():renderCart();
   const g=games.find(x=>x.id===open); if(!g){closeM();return}
   if(ord) return renderOrder();
@@ -281,7 +298,7 @@ function renderModal(){
     <div class="mp">${p==null?"Consultar":fmt(p)}${rp?`<s>${fmt(rp)}</s>`:""}</div>
     <div class="sb" style="color:${inS?"var(--ok)":"var(--mut)"}">${inS?`En stock (${v.available_count}) · entrega inmediata`:"Sin stock · "+esc(v.delivery_eta||"a pedido")}</div>
     <button class="buy sec" id="addc">Agregar al carrito</button><button class="buy" id="buy">Comprar ahora</button>
-   </div></div>`;
+    </div></div>`;
   $("mc").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
     sel[b.dataset.k]=b.dataset.v;
     const o=b.dataset.k==="plat"?"lic":"plat"; // si la combinación no existe, ajusta la otra opción
@@ -300,12 +317,19 @@ function renderModal(){
     saveCart(); toast("Agregado al carrito ✓");
   };
 }
+async function saveOrder(o,n,em,f){ // guarda el pedido y el comprobante en tu panel
+  const H={apikey:SB_KEY,Authorization:"Bearer "+SB_KEY};
+  const ext={"application/pdf":"pdf","image/png":"png","image/webp":"webp"}[f.type]||"jpg", path=crypto.randomUUID()+"."+ext;
+  let r=await fetch(SB_URL+"/storage/v1/object/comprobantes/"+path,{method:"POST",headers:{...H,"Content-Type":f.type||"image/jpeg"},body:f}); if(!r.ok) throw 0;
+  r=await fetch(SB_URL+"/rest/v1/pedidos",{method:"POST",headers:{...H,"Content-Type":"application/json",Prefer:"return=minimal"},
+    body:JSON.stringify({codigo:o.code,nombre:n,email:em,items:o.items,total:o.total,comprobante_path:path})}); if(!r.ok) throw 0;
+}
 async function shrink(f){ // achica fotos grandes del celular antes de enviarlas
   if(!f.type.startsWith("image/")) return f;
   try{const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement("canvas");
     c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);
     return await new Promise(r=>c.toBlob(x=>r(x?new File([x],"comprobante.jpg",{type:"image/jpeg"}):f),"image/jpeg",.82));
-        }catch(e){return f}
+  }catch(e){return f}
 }
 const CK="imagames_cart_v1"; let cart=[];
 try{cart=JSON.parse(localStorage.getItem(CK)||"[]")}catch(e){}
@@ -343,7 +367,7 @@ function renderOrder(){
    <div id="pf" hidden><p class="ds" style="color:#fff">Completá estos datos y adjuntá el <b>comprobante de pago</b>. Con tu código <b>${esc(o.code)}</b> identifico tu pedido.</p>
    <form id="ff" action="${FORM_URL}" method="POST" enctype="multipart/form-data" target="fs">
    <label class="fl">Nombre de quien hizo la transferencia<input class="fi" id="f-n" name="Nombre de quien transfirió" autocomplete="name"></label>
-   <label class="fl">Email donde querés recibir ${o.items.length>1?"los juegos":"el juego"}<input class="fi" id="f-e" name="email" type="email" autocomplete="email" inputmode="email"></label>
+   <label class="fl">Email donde querés recibir ${o.items.length>1?"los juegos":"el juego"}<input class="fi" id="f-e" name="email" value="${esc(me?me.email:"")}" type="email" autocomplete="email" inputmode="email"></label>
    <label class="fl">Comprobante de pago (foto o PDF)<input class="fi" id="f-f" name="Comprobante" type="file" accept="image/*,application/pdf"></label>
    <input type="hidden" name="_subject" value="Nuevo pago imagames ${esc(o.code)}"><input type="hidden" name="_captcha" value="false"><input type="hidden" name="_template" value="table">
    <input type="hidden" name="Código" value="${esc(o.code)}"><input type="hidden" name="Total" value="${esc(o.total)}"><textarea name="Pedido" style="display:none">${esc(list)}</textarea>
@@ -361,11 +385,68 @@ function renderOrder(){
     $("send").disabled=true; m.textContent="Enviando…"; f=await shrink(f);
     if(f.size>6*1024*1024){m.textContent="El archivo pesa demasiado (máx. 6 MB). Mandá una captura más liviana.";$("send").disabled=false;return}
     try{const dt=new DataTransfer();dt.items.add(f);$("f-f").files=dt.files}catch(e){}
+    if(SB_URL&&SB_KEY){try{await saveOrder(o,n,em,f)}catch(e){m.textContent="No se pudo guardar el pedido. Probá de nuevo o mandalo por Instagram.";$("send").disabled=false;return}}
     sentFlag=true; $("ff").submit();
     $("fs").onload=()=>{ if(!sentFlag) return; sentFlag=false;
       if(o.fromCart){cart=[];saveCart()}
-      $("pf").innerHTML=`<p class="ds" style="color:#fff">✅ <b>¡Comprobante enviado!</b><br>Tu código es <b>${esc(o.code)}</b>. Cuando confirme que el pago llegó, te mando ${o.items.length>1?"los juegos":"el juego"} al mail <b>${esc(em)}</b>. Si en un rato no tenés novedades, escribime por Instagram.</p>
+                         $("pf").innerHTML=`<p class="ds" style="color:#fff">✅ <b>¡Comprobante enviado!</b><br>Tu código es <b>${esc(o.code)}</b>. Cuando confirme que el pago llegó, te mando ${o.items.length>1?"los juegos":"el juego"} al mail <b>${esc(em)}</b>. Si en un rato no tenés novedades, escribime por Instagram.</p>
       <a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://instagram.com/${IG}" target="_blank" rel="noopener">Consultas por Instagram</a>`};
+  };
+}
+const OWNER="el.mde34@gmail.com";
+let SBC=null,SBQ=[],me=null,acctMode="login",invTok=null;
+function getSb(cb){
+  if(!SB_URL||!SB_KEY) return; if(SBC) return cb(SBC);
+  SBQ.push(cb); if(SBQ.length>1) return;
+  const t=document.createElement("script"); t.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
+  t.onload=()=>{SBC=supabase.createClient(SB_URL,SB_KEY);SBQ.splice(0).forEach(f=>f(SBC))}; document.head.appendChild(t);
+}
+async function loadMe(){
+  const {data:{session}}=await SBC.auth.getSession(); if(!session){me=null;updAcct();return}
+  const {data:p}=await SBC.from("perfiles").select("nombre,nivel").eq("id",session.user.id).maybeSingle(), em=session.user.email;
+  me={email:em,name:(p&&p.nombre)||(session.user.user_metadata||{}).nombre||"",nivel:p?p.nivel:0,owner:em.toLowerCase()===OWNER}; updAcct();
+}
+function updAcct(){$("acct").textContent=me?"Hola, "+(me.name.split(" ")[0]||"mi cuenta"):"Iniciar sesión"}
+function openAcct(mode,inv){open="__acct";ord=null;acctMode=mode||"login";if(inv)invTok=inv;$("ov").classList.add("on");document.body.style.overflow="hidden";renderModal()}
+async function afterAuth(){
+  if(invTok){const {error}=await SBC.rpc("canjear_invitacion",{p_token:invTok});invTok=null;history.replaceState(null,"",location.pathname);
+    toast(error?"La invitación no es válida o ya se usó":"Ya sos administrador ✓")}
+    await loadMe(); renderAcct();
+}
+function renderAcct(){
+  const box=h=>$("mc").innerHTML=`<div class="mr" style="padding:26px 20px 24px">${h}</div>`;
+  if(!SB_URL||!SB_KEY) return box('<h2>Cuentas</h2><p class="ds">Las cuentas todavía no están activadas.</p>');
+  if(me){
+    const rol=me.owner?"Dueño · Nivel 3":me.nivel?"Administrador · Nivel "+me.nivel:"Cliente";
+    box(`<h2>Mi cuenta</h2><p class="ds"><b style="color:#fff">${esc(me.name||"")}</b><br>${esc(me.email)}<br>${rol}</p>
+     ${invTok?'<button class="btn" id="ai" style="width:100%;margin-bottom:10px">Activar invitación de administrador</button>':""}
+     ${me.owner||me.nivel?'<button class="btn" id="ap" style="width:100%;margin-bottom:10px">Panel de administración</button>':""}<button class="clr" id="ao">Cerrar sesión</button>`);
+    if($("ai")) $("ai").onclick=afterAuth;
+    if($("ap")) $("ap").onclick=()=>{location.hash="#admin";location.reload()};
+    $("ao").onclick=async()=>{await SBC.auth.signOut();me=null;updAcct();closeM()}; return;
+  }
+  const reg=acctMode==="reg";
+  box(`<h2>${reg?"Crear cuenta":"Iniciar sesión"}</h2>${invTok?'<p class="ds">Te invitaron como administrador. Se activa al ingresar.</p>':""}
+   ${reg?'<label class="fl">Nombre completo<input class="fi" id="u-n" autocomplete="name"></label>':""}
+   <label class="fl">Gmail<input class="fi" id="u-e" type="email" autocomplete="email" inputmode="email"></label>
+   <label class="fl">Contraseña${reg?" (mínimo 8)":""}<input class="fi" id="u-p" type="password" autocomplete="${reg?"new-password":"current-password"}"></label>
+   <button class="btn" id="u-go" style="width:100%">${reg?"Registrarme":"Entrar"}</button><p class="ds" id="u-m" role="status"></p>
+   <button class="clr" id="u-sw">${reg?"Ya tengo cuenta":"Crear una cuenta"}</button>`);
+  $("u-sw").onclick=()=>{acctMode=reg?"login":"reg";renderAcct()};
+  $("u-go").onclick=async()=>{
+    const em=$("u-e").value.trim(), pw=$("u-p").value, nm=reg?$("u-n").value.trim():"", m=$("u-m");
+    if(!/^\S+@\S+\.\S+$/.test(em)||!pw||(reg&&(nm.length<3||pw.length<8))){m.textContent=reg?"Completá nombre, Gmail y una contraseña de 8 o más caracteres.":"Completá tu Gmail y contraseña.";return}
+    $("u-go").disabled=true; m.textContent="Un momento…";
+    if(reg){
+      const {data,error}=await SBC.auth.signUp({email:em,password:pw,options:{data:{nombre:nm}}});
+      $("u-go").disabled=false;
+      if(error||(data.user&&data.user.identities&&!data.user.identities.length)){m.textContent=error&&!/registered|already/i.test(error.message)?"No se pudo crear la cuenta.":"Ese Gmail ya está registrado.";return}
+      if(!data.session){m.textContent="Te enviamos un mail para confirmar tu cuenta.";return}
+    }else{
+      const {error}=await SBC.auth.signInWithPassword({email:em,password:pw}); $("u-go").disabled=false;
+      if(error){m.textContent="Gmail o contraseña incorrectos.";return}
+    }
+    afterAuth();
   };
 }
 function openM(id){open=id;sel={};ord=null;$("ov").classList.add("on");document.body.style.overflow="hidden";renderModal()}
@@ -423,6 +504,8 @@ $("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;const n=b.d
   if(n==="home")scrollTo({top:0,behavior:"smooth"});else $("catalogo").scrollIntoView({behavior:"smooth"})};
 $("x").onclick=closeM; $("ov").onclick=e=>{if(e.target.id==="ov")closeM()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeM()});
+$("acct").onclick=()=>openAcct();
+if(SB_URL&&SB_KEY&&location.hash!=="#admin") getSb(async()=>{await loadMe();const m=location.hash.match(/^#invitar=([0-9a-f-]{36})$/i);if(m)openAcct("reg",m[1])});
 $("cartbtn").onclick=openCart; updCart();
 $("fbtn").onclick=()=>{const on=$("panel").classList.toggle("on");$("fbtn").setAttribute("aria-expanded",on)};
 let qt;$("q").oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{shown=PAGE;render()},130)}; $("sort").onchange=()=>{shown=PAGE;render()};
@@ -430,8 +513,142 @@ $("more").onclick=()=>{shown+=PAGE;render()};
 $("clr").onclick=()=>{F={plat:"",lic:"",stock:false,sale:false};$("sort").value="rank";shown=PAGE;drawFilters();render()};
 drawFilters(); load(); setInterval(load,REFRESH_MIN*60*1000);
 </script>
-<div id="toast" role="status"></div><iframe name="fs" id="fs" title="envío" hidden></iframe>
+<div id="adminroot" hidden></div><div id="toast" role="status"></div><iframe name="fs" id="fs" title="envío" hidden></iframe>
 <a id="ig" href="https://instagram.com/ima._.games" target="_blank" rel="noopener" aria-label="Consultas por Instagram">
 <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg></a>
+<script>
+// ===== Panel de administración: tupagina.netlify.app/#admin =====
+(function(){
+if(location.hash!=="#admin") return;
+document.body.classList.add("adm"); const R=document.getElementById("adminroot"); R.hidden=false;
+addEventListener("hashchange",()=>location.reload());
+const A=id=>document.getElementById("a-"+id), view=h=>R.innerHTML="<h1>imagames · panel</h1>"+h;
+let sb,tab="pedidos",filter="pendiente",term="",timer;
+const SQL=`-- Pegá TODO en Supabase > SQL Editor > Run (se puede ejecutar más de una vez)
+create table if not exists public.pedidos(
+  id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(),
+  codigo text not null check (length(codigo)<=20), nombre text not null check (length(nombre)<=120),
+  email text not null check (length(email)<=160), items jsonb not null, total text not null check (length(total)<=30),
+  comprobante_path text check (length(comprobante_path)<=120),
+  estado text not null default 'pendiente' check (estado in ('pendiente','pagado','entregado','problema')));
+alter table public.pedidos enable row level security;
+create table if not exists public.perfiles(
+  id uuid primary key references auth.users(id) on delete cascade, email text not null, nombre text,
+  nivel int not null default 0 check (nivel between 0 and 2), created_at timestamptz default now());
+alter table public.perfiles enable row level security;
+create table if not exists public.invitaciones(
+  token uuid primary key default gen_random_uuid(), nivel int not null check (nivel in (1,2)),
+  created_at timestamptz default now(), usada_por uuid references auth.users(id), usada_at timestamptz);
+alter table public.invitaciones enable row level security;
+
+drop policy if exists "clientes crean pedidos" on public.pedidos;
+create policy "clientes crean pedidos" on public.pedidos for insert to anon with check (estado='pendiente');
+drop policy if exists "dueno lee" on public.pedidos;
+create policy "dueno lee" on public.pedidos for select to authenticated using (lower(auth.jwt()->>'email')='el.mde34@gmail.com');
+drop policy if exists "dueno actualiza" on public.pedidos;
+create policy "dueno actualiza" on public.pedidos for update to authenticated using (lower(auth.jwt()->>'email')='el.mde34@gmail.com') with check (lower(auth.jwt()->>'email')='el.mde34@gmail.com');
+drop policy if exists "ver mi perfil" on public.perfiles;
+create policy "ver mi perfil" on public.perfiles for select to authenticated using (id=auth.uid());
+drop policy if exists "dueno ve perfiles" on public.perfiles;
+create policy "dueno ve perfiles" on public.perfiles for select to authenticated using (lower(auth.jwt()->>'email')='el.mde34@gmail.com');
+drop policy if exists "dueno cambia niveles" on public.perfiles;
+create policy "dueno cambia niveles" on public.perfiles for update to authenticated using (lower(auth.jwt()->>'email')='el.mde34@gmail.com') with check (lower(auth.jwt()->>'email')='el.mde34@gmail.com');
+drop policy if exists "dueno invitaciones" on public.invitaciones;
+create policy "dueno invitaciones" on public.invitaciones for all to authenticated using (lower(auth.jwt()->>'email')='el.mde34@gmail.com') with check (lower(auth.jwt()->>'email')='el.mde34@gmail.com');
+
+insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types) values ('comprobantes','comprobantes',false,6291456,array['image/jpeg','image/png','image/webp','application/pdf']) on conflict (id) do nothing;
+drop policy if exists "clientes suben comprobantes" on storage.objects;
+create policy "clientes suben comprobantes" on storage.objects for insert to anon with check (bucket_id='comprobantes');
+drop policy if exists "dueno ve comprobantes" on storage.objects;
+create policy "dueno ve comprobantes" on storage.objects for select to authenticated using (bucket_id='comprobantes' and lower(auth.jwt()->>'email')='el.mde34@gmail.com');
+
+create or replace function public.nuevo_usuario() returns trigger language plpgsql security definer set search_path=public as $$
+begin insert into public.perfiles(id,email,nombre) values(new.id,new.email,coalesce(new.raw_user_meta_data->>'nombre','')) on conflict do nothing; return new; end $$;
+drop trigger if exists al_crear_usuario on auth.users;
+create trigger al_crear_usuario after insert on auth.users for each row execute function public.nuevo_usuario();
+insert into public.perfiles(id,email,nombre) select id,email,'Dueño' from auth.users where lower(email)='el.mde34@gmail.com' on conflict do nothing;
+
+create or replace function public.canjear_invitacion(p_token uuid) returns int language plpgsql security definer set search_path=public as $$
+declare n int;
+begin
+  if auth.uid() is null then raise exception 'login'; end if;
+  update public.invitaciones set usada_por=auth.uid(), usada_at=now() where token=p_token and usada_por is null returning nivel into n;
+  if n is null then raise exception 'invitacion invalida o usada'; end if;
+  update public.perfiles set nivel=n where id=auth.uid();
+  return n;
+end $$;
+revoke all on function public.canjear_invitacion(uuid) from public;
+grant execute on function public.canjear_invitacion(uuid) to authenticated;`;
+const exit=()=>{history.pushState(null,"",location.pathname);location.reload()};
+const cp=async(t,b)=>{try{await navigator.clipboard.writeText(t);b.textContent="Copiado ✓"}catch(e){prompt("Copiá:",t)}};
+function setup(){
+  view(`<div class="abox"><p><b>Falta conectar la base de datos.</b></p><p class="am">1) Tocá el botón para copiar el SQL, pegalo en Supabase (SQL Editor) y tocá Run.<br>2) Completá SB_URL y SB_KEY al inicio del script de index.html.</p><button id="a-cs">Copiar SQL</button><pre>${esc(SQL)}</pre></div>`);
+  A("cs").onclick=()=>cp(SQL,A("cs"));
+}
+async function start(){
+  clearInterval(timer);
+  const {data:{session}}=await sb.auth.getSession(); if(!session) return login();
+  const owner=session.user.email.toLowerCase()===OWNER;
+  const {data:p}=await sb.from("perfiles").select("nivel").eq("id",session.user.id).maybeSingle(), nivel=owner?3:(p?p.nivel:0);
+  if(!nivel){view('<div class="abox"><p>Tu cuenta no tiene permisos de administración.</p><button id="a-x">Volver a la tienda</button></div>');A("x").onclick=exit;return}
+  owner?panel():staff(nivel);
+}
+function login(){
+  view(`<div class="abox"><label>Gmail<input id="a-e" type="email" autocomplete="username"></label><label>Contraseña<input id="a-p" type="password" autocomplete="current-password"></label><button id="a-go">Entrar</button> <button class="g" id="a-x">Volver</button><p class="aerr" id="a-m"></p></div>`);
+  A("x").onclick=exit;
+  A("go").onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:A("e").value.trim(),password:A("p").value});if(error){A("m").textContent="Datos incorrectos.";return}start()};
+}
+function staff(n){
+  view(`<div class="abox"><p><b>Administrador · Nivel ${n}</b> ${n===1?"(Soporte)":"(Confiable)"}</p><p class="am">Las herramientas de soporte y promociones se van a sumar en la próxima etapa.</p><button class="g" id="a-x">Tienda</button> <button class="g" id="a-out">Salir</button></div>`);
+  A("x").onclick=exit; A("out").onclick=async()=>{await sb.auth.signOut();exit()};
+}
+function bar(){
+  return `<div class="abar">${[["pedidos","Pedidos"],["admins","Administradores"]].map(([k,l])=>`<button class="${k===tab?"":"g"}" data-t="${k}">${l}</button>`).join("")}<button class="g" id="a-x">Tienda</button><button class="g" id="a-out">Salir</button></div>`;
+}
+function wire(){
+  R.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;panel()});
+  A("x").onclick=exit; A("out").onclick=async()=>{await sb.auth.signOut();exit()};
+}
+async function panel(){
+  clearInterval(timer);
+  if(tab==="admins") return admins();
+  const tabs=[["pendiente","Pendientes"],["pagado","Pagados"],["entregado","Entregados"],["problema","Problemas"],["todos","Todos"]];
+  view(bar()+`<div class="abar">${tabs.map(([k,l])=>`<button class="${k===filter?"":"g"}" data-f="${k}">${l}</button>`).join("")}</div><input id="a-s" placeholder="Buscar por código, nombre o email" value="${esc(term)}"><div id="a-list" class="am">Cargando…</div>`);
+  wire(); R.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;panel()}); A("s").oninput=e=>{term=e.target.value;load()};
+  await load(); timer=setInterval(load,60000);
+}
+async function load(){
+  let q=sb.from("pedidos").select("*").order("created_at",{ascending:false}).limit(200); if(filter!=="todos") q=q.eq("estado",filter);
+  const {data,error}=await q, L=A("list"); if(!L) return;
+  if(error){L.innerHTML='<p class="aerr">No tenés permiso o hubo un error.</p>';return}
+  const t=term.toLowerCase(), rows=data.filter(o=>!t||[o.codigo,o.nombre,o.email].join(" ").toLowerCase().includes(t));
+  L.innerHTML=rows.length?rows.map(o=>`<div class="aord"><span class="ast">${esc(o.estado)}</span><div class="acode">${esc(o.codigo)}</div><div class="am">${new Date(o.created_at).toLocaleString("es-AR")}</div><div><b>${esc(o.nombre)}</b> · ${esc(o.email)}</div>
+   ${(o.items||[]).map(x=>`<div style="margin:4px 0">${(x.qty||1)>1?esc(x.qty)+" × ":""}${esc(x.title)} · ${esc(x.plat)} · ${esc(x.lic)} · ${esc(x.price)}<div class="am">Ref: ${esc(x.sku)}</div></div>`).join("")}
+   <div><b>Total: ${esc(o.total)}</b></div><div class="aacts">${o.comprobante_path?`<button data-p="${esc(o.comprobante_path)}">Ver comprobante</button>`:""}
+   <button class="g" data-s="pagado" data-id="${o.id}">Pagado</button><button class="g" data-s="entregado" data-id="${o.id}">Entregado</button><button class="g" data-s="problema" data-id="${o.id}">Problema</button></div></div>`).join(""):"Sin pedidos.";
+  L.querySelectorAll("[data-p]").forEach(b=>b.onclick=async()=>{const {data}=await sb.storage.from("comprobantes").createSignedUrl(b.dataset.p,120);if(data)window.open(data.signedUrl,"_blank")});
+  L.querySelectorAll("[data-s]").forEach(b=>b.onclick=async()=>{await sb.from("pedidos").update({estado:b.dataset.s}).eq("id",b.dataset.id);load()});
+}
+const LV={1:"Nivel 1 · Soporte",2:"Nivel 2 · Confiable"}, link=t=>location.origin+location.pathname+"#invitar="+t;
+async function admins(){
+  view(bar()+`<div class="abox"><b>Invitar administrador</b><select id="a-lv"><option value="1">${LV[1]}</option><option value="2">${LV[2]}</option></select><button id="a-gen">Generar enlace de un solo uso</button><div id="a-new"></div></div><div id="a-ad" class="am">Cargando…</div>`);
+  wire();
+  A("gen").onclick=async()=>{const {data,error}=await sb.from("invitaciones").insert({nivel:+A("lv").value}).select("token,nivel").single();
+    if(error){A("new").innerHTML='<p class="aerr">No se pudo generar.</p>';return}
+    A("new").innerHTML=`<p class="am">Enlace para ${LV[data.nivel]} (sirve una sola vez, para una persona):</p><div class="lk">${esc(link(data.token))}</div><button id="a-cl">Copiar enlace</button>`;
+    A("cl").onclick=()=>cp(link(data.token),A("cl")); lista()};
+  lista();
+}
+async function lista(){
+  const [{data:ad},{data:iv}]=await Promise.all([sb.from("perfiles").select("id,nombre,email,nivel").gt("nivel",0).order("created_at"),sb.from("invitaciones").select("token,nivel,created_at").is("usada_por",null).order("created_at",{ascending:false})]), L=A("ad"); if(!L) return;
+  L.innerHTML=`<div class="abox"><b>Administradores</b>${(ad&&ad.length)?ad.map(p=>`<div style="margin:10px 0"><b>${esc(p.nombre||"Sin nombre")}</b> · ${esc(p.email)}<select data-id="${p.id}"><option value="1"${p.nivel===1?" selected":""}>${LV[1]}</option><option value="2"${p.nivel===2?" selected":""}>${LV[2]}</option><option value="0">Quitar administrador</option></select></div>`).join(""):'<p class="am">Todavía no hay administradores.</p>'}</div>
+   <div class="abox"><b>Invitaciones sin usar</b>${(iv&&iv.length)?iv.map(v=>`<div style="margin:10px 0"><span class="am">${LV[v.nivel]} · ${new Date(v.created_at).toLocaleDateString("es-AR")}</span><div class="aacts"><button class="g" data-c="${v.token}">Copiar enlace</button><button class="g" data-d="${v.token}">Anular</button></div></div>`).join(""):'<p class="am">No hay invitaciones pendientes.</p>'}</div>`;
+  L.querySelectorAll("select[data-id]").forEach(e=>e.onchange=async()=>{await sb.from("perfiles").update({nivel:+e.value}).eq("id",e.dataset.id);lista()});
+  L.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>cp(link(b.dataset.c),b));
+  L.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{await sb.from("invitaciones").delete().eq("token",b.dataset.d);lista()});
+}
+if(!SB_URL||!SB_KEY) setup(); else getSb(c=>{sb=c;start()});
+})();
+</script>
 </body>
 </html>
