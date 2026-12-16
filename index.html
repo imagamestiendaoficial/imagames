@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -316,7 +317,7 @@ function renderModal(){
     cart.push({key,id:g.id,title:g.title,plat:v.platform,license:v.license,sku:v.provider_variant_id||g.title,qty:1});
     saveCart(); toast("Agregado al carrito ✓");
   };
-  }
+}
 async function saveOrder(o,n,em,f){ // guarda el pedido y el comprobante en tu panel
   const H=SB_KEY.startsWith("eyJ")?{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}:{apikey:SB_KEY}; // las claves sb_publishable van solo en apikey
   const ext={"application/pdf":"pdf","image/png":"png","image/webp":"webp"}[f.type]||"jpg", path=crypto.randomUUID()+"."+ext;
@@ -413,6 +414,21 @@ async function afterAuth(){
     toast(error?"La invitación no es válida o ya se usó":"Ya sos administrador ✓")}
   await loadMe(); renderAcct();
 }
+const TKT={consulta:"Consulta",cambio:"Cambio de juego",cuenta:"Problema con la cuenta",otro:"Otro"};
+async function myTickets(){const {data}=await SBC.from("tickets").select("tipo,estado,created_at").order("created_at",{ascending:false}).limit(5),L=$("tl2");
+  if(!L||!data||!data.length) return; L.innerHTML="<b>Tus tickets</b>"+data.map(t=>`<div>${esc(TKT[t.tipo]||t.tipo)} · ${esc(t.estado)} · ${new Date(t.created_at).toLocaleDateString("es-AR")}</div>`).join("")}
+function renderTicket(){
+  $("mc").innerHTML=`<div class="mr" style="padding:26px 20px 24px"><h2>Abrir ticket</h2>
+   <label class="fl">Motivo<select class="fi" id="t-t">${Object.entries(TKT).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
+   <label class="fl">Código de pedido (opcional)<input class="fi" id="t-c" placeholder="IMG-XXXXX" maxlength="20"></label>
+   <label class="fl">Mensaje<textarea class="fi" id="t-m" rows="4" maxlength="1500"></textarea></label>
+   <button class="btn" id="t-go" style="width:100%">Enviar ticket</button><p class="ds" id="t-r" role="status"></p><button class="clr" id="t-b">← Volver</button></div>`;
+  $("t-b").onclick=renderAcct;
+  $("t-go").onclick=async()=>{const msg=$("t-m").value.trim(); if(!msg){$("t-r").textContent="Escribí tu mensaje.";return}
+    $("t-go").disabled=true; const {error}=await SBC.from("tickets").insert({nombre:me.name||me.email,email:me.email,tipo:$("t-t").value,codigo_pedido:$("t-c").value.trim()||null,mensaje:msg});
+    if(error){$("t-r").textContent="No se pudo enviar. Probá de nuevo.";$("t-go").disabled=false;return}
+    toast("Ticket enviado ✓"); renderAcct()};
+}
 function renderAcct(){
   const box=h=>$("mc").innerHTML=`<div class="mr" style="padding:26px 20px 24px">${h}</div>`;
   if(!SB_URL||!SB_KEY) return box('<h2>Cuentas</h2><p class="ds">Las cuentas todavía no están activadas.</p>');
@@ -420,10 +436,10 @@ function renderAcct(){
     const rol=me.owner?"Dueño · Nivel 3":me.nivel?"Administrador · Nivel "+me.nivel:"Cliente";
     box(`<h2>Mi cuenta</h2><p class="ds"><b style="color:#fff">${esc(me.name||"")}</b><br>${esc(me.email)}<br>${rol}</p>
      ${invTok?'<button class="btn" id="ai" style="width:100%;margin-bottom:10px">Activar invitación de administrador</button>':""}
-     ${me.owner||me.nivel?'<button class="btn" id="ap" style="width:100%;margin-bottom:10px">Panel de administración</button>':""}<button class="clr" id="ao">Cerrar sesión</button>`);
+     ${me.owner||me.nivel?'<button class="btn" id="ap" style="width:100%;margin-bottom:10px">Panel de administración</button>':""}<button class="btn" id="tk" style="width:100%;margin-bottom:10px;background:transparent;border:1.5px solid var(--glow)">Abrir un ticket de soporte</button><div id="tl2" class="ds"></div><button class="clr" id="ao">Cerrar sesión</button>`);
     if($("ai")) $("ai").onclick=afterAuth;
     if($("ap")) $("ap").onclick=()=>{location.hash="#admin";location.reload()};
-    $("ao").onclick=async()=>{await SBC.auth.signOut();me=null;updAcct();closeM()}; return;
+    $("ao").onclick=async()=>{await SBC.auth.signOut();me=null;updAcct();closeM()}; $("tk").onclick=renderTicket; myTickets(); return;
   }
   const reg=acctMode==="reg";
   box(`<h2>${reg?"Crear cuenta":"Iniciar sesión"}</h2>${invTok?'<p class="ds">Te invitaron como administrador. Se activa al ingresar.</p>':""}
@@ -523,7 +539,7 @@ if(location.hash!=="#admin") return;
 document.body.classList.add("adm"); const R=document.getElementById("adminroot"); R.hidden=false;
 addEventListener("hashchange",()=>location.reload());
 const A=id=>document.getElementById("a-"+id), view=h=>R.innerHTML="<h1>imagames · panel</h1>"+h;
-let sb,tab="pedidos",filter="pendiente",term="",timer;
+let sb,tab="tickets",filter="pendiente",term="",timer,ROLE={};
 const SQL=`-- Pegá TODO en Supabase > SQL Editor > Run (se puede ejecutar más de una vez)
 create table if not exists public.pedidos(
   id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(),
@@ -578,7 +594,79 @@ begin
   return n;
 end $$;
 revoke all on function public.canjear_invitacion(uuid) from public;
-grant execute on function public.canjear_invitacion(uuid) to authenticated;`;
+grant execute on function public.canjear_invitacion(uuid) to authenticated;
+
+-- ===== ETAPA 2: tickets, credenciales protegidas y auditoría =====
+create extension if not exists pgcrypto with schema extensions;
+create schema if not exists private;
+create table if not exists private.config(k text primary key, valor text not null);
+insert into private.config(k,valor) values('clave', encode(extensions.gen_random_bytes(32),'hex')) on conflict do nothing;
+
+create or replace function public.es_dueno() returns boolean language sql stable security definer set search_path=public as $$
+  select lower(coalesce(auth.jwt()->>'email',''))='el.mde34@gmail.com' $$;
+create or replace function public.es_staff() returns boolean language sql stable security definer set search_path=public as $$
+  select public.es_dueno() or exists(select 1 from public.perfiles where id=auth.uid() and nivel>=1) $$;
+
+create table if not exists public.tickets(
+  id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  nombre text not null, email text not null,
+  tipo text not null check (tipo in ('consulta','cambio','cuenta','otro')),
+  codigo_pedido text check (length(codigo_pedido)<=20), mensaje text not null check (length(mensaje) between 1 and 1500),
+  estado text not null default 'abierto' check (estado in ('abierto','atendiendo','cerrado')),
+  atendido_por uuid references auth.users(id), atendido_nombre text, atendido_at timestamptz, cerrado_at timestamptz);
+alter table public.tickets enable row level security;
+create table if not exists public.credenciales(codigo text primary key, datos bytea not null, updated_at timestamptz default now());
+alter table public.credenciales enable row level security;
+create table if not exists public.auditoria(id bigserial primary key, created_at timestamptz default now(), user_id uuid, email text, accion text, detalle text);
+alter table public.auditoria enable row level security;
+
+drop policy if exists "cliente crea ticket" on public.tickets;
+create policy "cliente crea ticket" on public.tickets for insert to authenticated with check (user_id=auth.uid() and estado='abierto' and atendido_por is null);
+drop policy if exists "cliente ve sus tickets" on public.tickets;
+create policy "cliente ve sus tickets" on public.tickets for select to authenticated using (user_id=auth.uid());
+drop policy if exists "staff ve tickets" on public.tickets;
+create policy "staff ve tickets" on public.tickets for select to authenticated using (public.es_staff());
+drop policy if exists "dueno ve auditoria" on public.auditoria;
+create policy "dueno ve auditoria" on public.auditoria for select to authenticated using (public.es_dueno());
+
+create or replace function public.auditar(p_accion text, p_detalle text) returns void language plpgsql security definer set search_path=public as $$
+begin if not public.es_staff() then raise exception 'sin permiso'; end if;
+  insert into public.auditoria(user_id,email,accion,detalle) values(auth.uid(),auth.jwt()->>'email',p_accion,p_detalle); end $$;
+
+create or replace function public.atender_ticket(p_id uuid) returns void language plpgsql security definer set search_path=public as $$
+begin if not public.es_staff() then raise exception 'sin permiso'; end if;
+  update public.tickets set estado='atendiendo', atendido_por=auth.uid(), atendido_at=now(),
+    atendido_nombre=coalesce((select nullif(nombre,'') from public.perfiles where id=auth.uid()), auth.jwt()->>'email')
+    where id=p_id and estado='abierto';
+  if not found then raise exception 'Otro administrador ya lo está atendiendo'; end if;
+  insert into public.auditoria(user_id,email,accion,detalle) values(auth.uid(),auth.jwt()->>'email','atender_ticket',p_id::text); end $$;
+
+create or replace function public.cerrar_ticket(p_id uuid) returns void language plpgsql security definer set search_path=public as $$
+begin if not public.es_staff() then raise exception 'sin permiso'; end if;
+  update public.tickets set estado='cerrado', cerrado_at=now() where id=p_id and estado='atendiendo' and (atendido_por=auth.uid() or public.es_dueno());
+  if not found then raise exception 'No se pudo cerrar'; end if;
+  insert into public.auditoria(user_id,email,accion,detalle) values(auth.uid(),auth.jwt()->>'email','cerrar_ticket',p_id::text); end $$;
+
+create or replace function public.guardar_credencial(p_codigo text, p_email text, p_pass text) returns void language plpgsql security definer set search_path=public,private,extensions as $$
+begin if not public.es_dueno() then raise exception 'sin permiso'; end if;
+  insert into public.credenciales(codigo,datos) values(p_codigo, pgp_sym_encrypt(json_build_object('email',p_email,'pass',p_pass)::text,(select valor from private.config where k='clave')))
+  on conflict (codigo) do update set datos=excluded.datos, updated_at=now();
+  insert into public.auditoria(user_id,email,accion,detalle) values(auth.uid(),auth.jwt()->>'email','guardar_credencial',p_codigo); end $$;
+
+create or replace function public.ver_credencial(p_ticket uuid) returns json language plpgsql security definer set search_path=public,private,extensions as $$
+declare t public.tickets; d bytea;
+begin if not public.es_staff() then raise exception 'sin permiso'; end if;
+  select * into t from public.tickets where id=p_ticket;
+  if t.id is null or t.estado<>'atendiendo' or t.atendido_por is distinct from auth.uid() then raise exception 'Tenés que estar atendiendo el ticket'; end if;
+  select datos into d from public.credenciales where codigo=t.codigo_pedido;
+  if d is null then raise exception 'No hay cuenta guardada para ese pedido'; end if;
+  insert into public.auditoria(user_id,email,accion,detalle) values(auth.uid(),auth.jwt()->>'email','ver_credencial','ticket '||p_ticket||' pedido '||t.codigo_pedido);
+  return pgp_sym_decrypt(d,(select valor from private.config where k='clave'))::json; end $$;
+
+revoke all on function public.auditar(text,text), public.atender_ticket(uuid), public.cerrar_ticket(uuid), public.guardar_credencial(text,text,text), public.ver_credencial(uuid) from public;
+grant execute on function public.auditar(text,text), public.atender_ticket(uuid), public.cerrar_ticket(uuid), public.guardar_credencial(text,text,text), public.ver_credencial(uuid) to authenticated;
+`;
 const exit=()=>{history.pushState(null,"",location.pathname);location.reload()};
 const cp=async(t,b)=>{try{await navigator.clipboard.writeText(t);b.textContent="Copiado ✓"}catch(e){prompt("Copiá:",t)}};
 function setup(){
@@ -591,7 +679,7 @@ async function start(){
   const owner=session.user.email.toLowerCase()===OWNER;
   const {data:p}=await sb.from("perfiles").select("nivel").eq("id",session.user.id).maybeSingle(), nivel=owner?3:(p?p.nivel:0);
   if(!nivel){view('<div class="abox"><p>Tu cuenta no tiene permisos de administración.</p><button id="a-x">Volver a la tienda</button></div>');A("x").onclick=exit;return}
-  owner?panel():staff(nivel);
+  ROLE={owner,nivel,uid:session.user.id}; if(!owner) tab="tickets"; panel();
 }
 function login(){
   view(`<div class="abox"><label>Gmail<input id="a-e" type="email" autocomplete="username"></label><label>Contraseña<input id="a-p" type="password" autocomplete="current-password"></label><button id="a-go">Entrar</button> <button class="g" id="a-x">Volver</button><p class="aerr" id="a-m"></p></div>`);
@@ -603,7 +691,7 @@ function staff(n){
   A("x").onclick=exit; A("out").onclick=async()=>{await sb.auth.signOut();exit()};
 }
 function bar(){
-  return `<div class="abar">${[["pedidos","Pedidos"],["admins","Administradores"]].map(([k,l])=>`<button class="${k===tab?"":"g"}" data-t="${k}">${l}</button>`).join("")}<button class="g" id="a-x">Tienda</button><button class="g" id="a-out">Salir</button></div>`;
+  return `<div class="abar">${(ROLE.owner?[["tickets","Tickets"],["pedidos","Pedidos"],["admins","Administradores"],["audit","Auditoría"],["sql","SQL"]]:[["tickets","Tickets"]]).map(([k,l])=>`<button class="${k===tab?"":"g"}" data-t="${k}">${l}</button>`).join("")}<button class="g" id="a-x">Tienda</button><button class="g" id="a-out">Salir</button></div>`;
 }
 function wire(){
   R.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;panel()});
@@ -611,6 +699,9 @@ function wire(){
 }
 async function panel(){
   clearInterval(timer);
+  if(tab==="tickets") return tickets();
+  if(tab==="audit") return auditV();
+  if(tab==="sql") return sqlV();
   if(tab==="admins") return admins();
   const tabs=[["pendiente","Pendientes"],["pagado","Pagados"],["entregado","Entregados"],["problema","Problemas"],["todos","Todos"]];
   view(bar()+`<div class="abar">${tabs.map(([k,l])=>`<button class="${k===filter?"":"g"}" data-f="${k}">${l}</button>`).join("")}</div><input id="a-s" placeholder="Buscar por código, nombre o email" value="${esc(term)}"><div id="a-list" class="am">Cargando…</div>`);
@@ -625,27 +716,64 @@ async function load(){
   L.innerHTML=rows.length?rows.map(o=>`<div class="aord"><span class="ast">${esc(o.estado)}</span><div class="acode">${esc(o.codigo)}</div><div class="am">${new Date(o.created_at).toLocaleString("es-AR")}</div><div><b>${esc(o.nombre)}</b> · ${esc(o.email)}</div>
    ${(o.items||[]).map(x=>`<div style="margin:4px 0">${(x.qty||1)>1?esc(x.qty)+" × ":""}${esc(x.title)} · ${esc(x.plat)} · ${esc(x.lic)} · ${esc(x.price)}<div class="am">Ref: ${esc(x.sku)}</div></div>`).join("")}
    <div><b>Total: ${esc(o.total)}</b></div><div class="aacts">${o.comprobante_path?`<button data-p="${esc(o.comprobante_path)}">Ver comprobante</button>`:""}
-   <button class="g" data-s="pagado" data-id="${o.id}">Pagado</button><button class="g" data-s="entregado" data-id="${o.id}">Entregado</button><button class="g" data-s="problema" data-id="${o.id}">Problema</button></div></div>`).join(""):"Sin pedidos.";
+   <button class="g" data-k="${esc(o.codigo)}">Guardar cuenta entregada</button><button class="g" data-s="pagado" data-id="${o.id}">Pagado</button><button class="g" data-s="entregado" data-id="${o.id}">Entregado</button><button class="g" data-s="problema" data-id="${o.id}">Problema</button></div></div>`).join(""):"Sin pedidos.";
   L.querySelectorAll("[data-p]").forEach(b=>b.onclick=async()=>{const {data}=await sb.storage.from("comprobantes").createSignedUrl(b.dataset.p,120);if(data)window.open(data.signedUrl,"_blank")});
-  L.querySelectorAll("[data-s]").forEach(b=>b.onclick=async()=>{await sb.from("pedidos").update({estado:b.dataset.s}).eq("id",b.dataset.id);load()});
+  L.querySelectorAll("[data-s]").forEach(b=>b.onclick=async()=>{await sb.from("pedidos").update({estado:b.dataset.s}).eq("id",b.dataset.id);sb.rpc("auditar",{p_accion:"pedido_estado",p_detalle:b.closest(".aord").querySelector(".acode").textContent+" → "+b.dataset.s});load()});
+  L.querySelectorAll("[data-k]").forEach(b=>b.onclick=async()=>{const e=prompt("Gmail de la cuenta del juego:");if(!e)return;const p=prompt("Contraseña de la cuenta del juego:");if(!p)return;
+    const {error}=await sb.rpc("guardar_credencial",{p_codigo:b.dataset.k,p_email:e,p_pass:p});b.textContent=error?"Error: "+error.message:"Cuenta guardada ✓"});
 }
 const LV={1:"Nivel 1 · Soporte",2:"Nivel 2 · Confiable"}, link=t=>location.origin+location.pathname+"#invitar="+t;
 async function admins(){
   view(bar()+`<div class="abox"><b>Invitar administrador</b><select id="a-lv"><option value="1">${LV[1]}</option><option value="2">${LV[2]}</option></select><button id="a-gen">Generar enlace de un solo uso</button><div id="a-new"></div></div><div id="a-ad" class="am">Cargando…</div>`);
   wire();
   A("gen").onclick=async()=>{const {data,error}=await sb.from("invitaciones").insert({nivel:+A("lv").value}).select("token,nivel").single();
-    if(error){A("new").innerHTML='<p class="aerr">No se pudo generar.</p>';return}
+    if(error||!data){A("new").innerHTML='<p class="aerr">No se pudo generar: '+esc(error?error.message:"sin respuesta")+'</p>';return}
     A("new").innerHTML=`<p class="am">Enlace para ${LV[data.nivel]} (sirve una sola vez, para una persona):</p><div class="lk">${esc(link(data.token))}</div><button id="a-cl">Copiar enlace</button>`;
-    A("cl").onclick=()=>cp(link(data.token),A("cl")); lista()};
+    A("cl").onclick=()=>cp(link(data.token),A("cl")); sb.rpc("auditar",{p_accion:"invitacion",p_detalle:"nivel "+data.nivel}); lista()};
   lista();
 }
 async function lista(){
-  const [{data:ad},{data:iv}]=await Promise.all([sb.from("perfiles").select("id,nombre,email,nivel").gt("nivel",0).order("created_at"),sb.from("invitaciones").select("token,nivel,created_at").is("usada_por",null).order("created_at",{ascending:false})]), L=A("ad"); if(!L) return;
+  const [{data:ad,error:e1},{data:iv,error:e2}]=await Promise.all([sb.from("perfiles").select("id,nombre,email,nivel").gt("nivel",0).order("created_at"),sb.from("invitaciones").select("token,nivel,created_at").is("usada_por",null).order("created_at",{ascending:false})]), L=A("ad"); if(!L) return;
+  if(e1||e2){L.innerHTML='<p class="aerr">Error: '+esc((e1||e2).message)+'</p>';return}
   L.innerHTML=`<div class="abox"><b>Administradores</b>${(ad&&ad.length)?ad.map(p=>`<div style="margin:10px 0"><b>${esc(p.nombre||"Sin nombre")}</b> · ${esc(p.email)}<select data-id="${p.id}"><option value="1"${p.nivel===1?" selected":""}>${LV[1]}</option><option value="2"${p.nivel===2?" selected":""}>${LV[2]}</option><option value="0">Quitar administrador</option></select></div>`).join(""):'<p class="am">Todavía no hay administradores.</p>'}</div>
    <div class="abox"><b>Invitaciones sin usar</b>${(iv&&iv.length)?iv.map(v=>`<div style="margin:10px 0"><span class="am">${LV[v.nivel]} · ${new Date(v.created_at).toLocaleDateString("es-AR")}</span><div class="aacts"><button class="g" data-c="${v.token}">Copiar enlace</button><button class="g" data-d="${v.token}">Anular</button></div></div>`).join(""):'<p class="am">No hay invitaciones pendientes.</p>'}</div>`;
-  L.querySelectorAll("select[data-id]").forEach(e=>e.onchange=async()=>{await sb.from("perfiles").update({nivel:+e.value}).eq("id",e.dataset.id);lista()});
+  L.querySelectorAll("select[data-id]").forEach(e=>e.onchange=async()=>{await sb.from("perfiles").update({nivel:+e.value}).eq("id",e.dataset.id);sb.rpc("auditar",{p_accion:"cambio_nivel",p_detalle:e.dataset.id+" → "+e.value});lista()});
   L.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>cp(link(b.dataset.c),b));
   L.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{await sb.from("invitaciones").delete().eq("token",b.dataset.d);lista()});
+}
+const TIPO={consulta:"Consulta",cambio:"Cambio de juego",cuenta:"Problema con la cuenta",otro:"Otro"}, LIM=60, WARN=45;
+const fmtMin=m=>m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min";
+async function tickets(){
+  view(bar()+`<div id="a-al"></div><div id="a-tk" class="am">Cargando…</div>`); wire(); await loadTk(); timer=setInterval(loadTk,30000);
+}
+async function loadTk(){
+  const {data,error}=await sb.from("tickets").select("*").neq("estado","cerrado").order("created_at",{ascending:true}), L=A("tk"); if(!L) return;
+  if(error){L.innerHTML='<p class="aerr">Error: '+esc(error.message)+'</p>';return}
+  const now=Date.now(), rows=[...data.filter(t=>t.estado==="abierto"),...data.filter(t=>t.estado==="atendiendo")].map(t=>({t,m:Math.floor((now-new Date(t.created_at))/60000)}));
+  const over=rows.filter(r=>r.t.estado==="abierto"&&r.m>=LIM).length, near=rows.filter(r=>r.t.estado==="abierto"&&r.m>=WARN&&r.m<LIM).length;
+  A("al").innerHTML=over?`<div class="abox" style="border-color:#ff7a7a"><b class="aerr">${over} ticket(s) superaron los ${LIM} min de espera</b></div>`:near?`<div class="abox" style="border-color:#ffb84d"><b style="color:#ffb84d">${near} ticket(s) por superar el límite de espera</b></div>`:"";
+  L.innerHTML=rows.length?rows.map(({t,m})=>{const late=t.estado==="abierto"&&m>=LIM, warn=t.estado==="abierto"&&m>=WARN&&!late, mine=t.atendido_por===ROLE.uid;
+    return `<div class="aord" style="${late?"border-color:#ff7a7a":warn?"border-color:#ffb84d":""}"><span class="ast">${esc(t.estado)}</span><div class="acode">${esc(TIPO[t.tipo]||t.tipo)}</div>
+    <div class="am">Espera: <b>${fmtMin(m)}</b>${late?" · DEMORADO":""} · ${new Date(t.created_at).toLocaleString("es-AR")}</div><div><b>${esc(t.nombre)}</b> · ${esc(t.email)}</div>
+    ${t.codigo_pedido?`<div class="am">Pedido: ${esc(t.codigo_pedido)}</div>`:""}<p>${esc(t.mensaje)}</p>${t.estado==="atendiendo"?`<div class="am">Lo atiende: ${esc(t.atendido_nombre||"")}</div>`:""}
+    <div class="aacts" id="ac-${t.id}">${t.estado==="abierto"?`<button data-a="${t.id}">Atender</button>`:""}
+    ${t.estado==="atendiendo"&&mine&&t.codigo_pedido?`<button class="g" data-v="${t.id}">Ver credenciales</button>`:""}
+    ${t.estado==="atendiendo"&&(mine||ROLE.owner)?`<button class="g" data-x="${t.id}">Cerrar ticket</button>`:""}</div></div>`}).join(""):"No hay tickets pendientes.";
+  const run=(sel,fn)=>L.querySelectorAll(sel).forEach(b=>b.onclick=async()=>{const {error}=await fn(b);if(error){b.textContent=error.message;return}loadTk()});
+  run("[data-a]",b=>sb.rpc("atender_ticket",{p_id:b.dataset.a})); run("[data-x]",b=>sb.rpc("cerrar_ticket",{p_id:b.dataset.x}));
+  L.querySelectorAll("[data-v]").forEach(b=>b.onclick=async()=>{const {data,error}=await sb.rpc("ver_credencial",{p_ticket:b.dataset.v});
+    if(error){b.textContent=error.message;return}
+    A("al").insertAdjacentHTML("beforebegin","");
+    document.getElementById("ac-"+b.dataset.v).insertAdjacentHTML("afterend",`<div class="lk">Gmail: ${esc(data.email)}<br>Contraseña: ${esc(data.pass)}<br><span class="am">Quedó registrado en la auditoría.</span></div>`);b.disabled=true});
+}
+async function auditV(){
+  view(bar()+'<div id="a-au" class="am">Cargando…</div>'); wire();
+  const {data,error}=await sb.from("auditoria").select("*").order("created_at",{ascending:false}).limit(200), L=A("au"); if(!L) return;
+  if(error){L.innerHTML='<p class="aerr">Error: '+esc(error.message)+'</p>';return}
+  L.innerHTML=data.length?data.map(r=>`<div class="aord"><div class="am">${new Date(r.created_at).toLocaleString("es-AR")}</div><b>${esc(r.accion)}</b> · ${esc(r.email)}<div class="am">${esc(r.detalle)}</div></div>`).join(""):"Todavía no hay registros.";
+}
+function sqlV(){
+  view(bar()+`<div class="abox"><p class="am">Copiá este SQL y pegalo en Supabase (SQL Editor → Run). Se puede ejecutar más de una vez.</p><button id="a-cs">Copiar SQL</button><pre>${esc(SQL)}</pre></div>`); wire(); A("cs").onclick=()=>cp(SQL,A("cs"));
 }
 if(!SB_URL||!SB_KEY) setup(); else getSb(c=>{sb=c;start()});
 })();
