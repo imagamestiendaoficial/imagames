@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -121,6 +120,7 @@ img.aqr{width:200px;background:#fff;border-radius:8px;padding:6px}#adminroot pre
 .tl{margin-bottom:6px}#acct{background:none;border:0;color:#e2b3ff;font:700 13px "Trebuchet MS",sans-serif;cursor:pointer;padding:2px 0;text-decoration:underline;text-shadow:0 0 8px var(--glow)}
 #adminroot select{width:100%;background:#000;color:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px;font:inherit;margin:6px 0 10px}
 .lk{word-break:break-all;background:#000;border-radius:8px;padding:8px;margin:8px 0;font-size:12px}
+.ph{margin:18px 0 8px;font:800 17px "Trebuchet MS",sans-serif;color:#e2b3ff}
 </style>
 </head>
 <body>
@@ -156,6 +156,7 @@ img.aqr{width:200px;background:#fff;border-radius:8px;padding:6px}#adminroot pre
 </main>
 <div id="ov"><div id="md" role="dialog" aria-modal="true"><button id="x" aria-label="Cerrar">✕</button><div id="mc"></div></div></div>
 <script>
+const GIFT_UNTIL = "2027-01-01"; // hasta esta fecha (inclusive) se puede regalar y elegir fecha de entrega
 const IG = "ima._.games";   // tu usuario de Instagram
 const PAGO = "Transferí el monto al alias: matias.croglan";            // datos de pago que ve el cliente, ej: "Transferí a alias: imagames.pago (Titular: Tu Nombre)". Si queda vacío, dice que se los pasás por Instagram.
 const SB_URL = "https://gswheqzukhwrcwvkolmz.supabase.co";      // Project URL de Supabase (igual que en admin.html)
@@ -298,7 +299,7 @@ function renderModal(){
     <div class="grp"><b>Licencia</b><div class="chips">${lics.map(x=>chip(x,LIC[x]||x,x===sel.lic,plats.some(pp=>find(pp,x)),"lic")).join("")}</div></div>
     <div class="mp">${p==null?"Consultar":fmt(p)}${rp?`<s>${fmt(rp)}</s>`:""}</div>
     <div class="sb" style="color:${inS?"var(--ok)":"var(--mut)"}">${inS?`En stock (${v.available_count}) · entrega inmediata`:"Sin stock · "+esc(v.delivery_eta||"a pedido")}</div>
-    <button class="buy sec" id="addc">Agregar al carrito</button><button class="buy" id="buy">Comprar ahora</button>
+    ${giftOn()?'<button class="buy sec" id="gift">🎁 Regalar</button>':""}<button class="buy sec" id="addc">Agregar al carrito</button><button class="buy" id="buy">Comprar ahora</button>
    </div></div>`;
   $("mc").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
     sel[b.dataset.k]=b.dataset.v;
@@ -310,6 +311,7 @@ function renderModal(){
     ord={code,items:[{title:g.title,plat:v.platform,lic:LIC[v.license]||v.license,price:p==null?"Consultar":fmt(p),sku:v.provider_variant_id||g.title}],total:p==null?"Consultar":fmt(p),fromCart:false};
     renderModal();
   };
+  if($("gift")) $("gift").onclick=()=>renderGift(g,v,p);
   $("addc").onclick=()=>{
     const key=g.id+"|"+v.platform+"|"+v.license;
     const ex=cart.find(c=>c.key===key);
@@ -358,17 +360,36 @@ function renderCart(){
   };
 }
 let ord=null, sentFlag=false;
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const giftOn=()=>todayStr()<=GIFT_UNTIL;
+function renderGift(g,v,p){
+  const price=p==null?"Consultar":fmt(p);
+  $("mc").innerHTML=`<div class="mr" style="padding:26px 20px 24px"><h2>🎁 Regalar</h2><p class="ds"><b style="color:#fff">${esc(g.title)}</b><br>${esc(v.platform)} · Licencia ${esc(LIC[v.license]||v.license)} · ${esc(price)}</p>
+   <label class="fl">De parte de (tu nombre)<input class="fi" id="g-de" maxlength="60" autocomplete="name" value="${esc(me?me.name:"")}"></label>
+   <label class="fl">Para (nombre de la persona)<input class="fi" id="g-n" maxlength="60" autocomplete="off"></label>
+   <label class="fl">Gmail de la persona<input class="fi" id="g-e" type="email" maxlength="120" inputmode="email" autocomplete="off"></label>
+   <label class="fl">Mensaje para dejarle (opcional)<textarea class="fi" id="g-m" rows="3" maxlength="300"></textarea></label>
+   <label class="fl">Fecha de entrega<input class="fi" id="g-d" type="date" min="${todayStr()}" max="${GIFT_UNTIL}" value="${todayStr()}"></label>
+   <button class="btn" id="g-go" style="width:100%">Continuar al pago</button><p class="ds" id="g-r" role="status"></p><button class="clr" id="g-b">← Volver</button></div>`;
+  $("g-b").onclick=renderModal;
+  $("g-go").onclick=()=>{
+    const de=$("g-de").value.trim(), n=$("g-n").value.trim(), e=$("g-e").value.trim(), d=$("g-d").value, m=$("g-m").value.trim();
+    if(de.length<2||n.length<2||!/^\S+@\S+\.\S+$/.test(e)||!d||d<todayStr()||d>GIFT_UNTIL){$("g-r").textContent="Completá tu nombre, el de la persona, su Gmail válido y una fecha de entrega hasta el "+GIFT_UNTIL.split("-").reverse().join("/")+".";return}
+    const code="IMG-"+Math.random().toString(36).slice(2,7).toUpperCase();
+    ord={code,items:[{title:g.title,plat:v.platform,lic:LIC[v.license]||v.license,price,sku:v.provider_variant_id||g.title,regalo:{de,para:n,email:e,fecha:d,mensaje:m}}],total:price,fromCart:false};
+    renderModal();
+  };
+}
 function renderOrder(){
-  const o=ord, list=o.items.map((x,i)=>`${i+1}) ${(x.qty||1)>1?x.qty+" x ":""}${x.title} - ${x.plat} - Licencia ${x.lic} - ${(x.qty||1)>1?x.unit+" c/u = ":""}${x.price} - Ref: ${x.sku}`).join("\n"),
+  const o=ord, gf=o.items.length===1&&o.items[0].regalo, fd=d=>d.split("-").reverse().join("/"), list=o.items.map((x,i)=>`${i+1}) ${(x.qty||1)>1?x.qty+" x ":""}${x.title} - ${x.plat} - Licencia ${x.lic} - ${(x.qty||1)>1?x.unit+" c/u = ":""}${x.price} - Ref: ${x.sku}`).join("\n")+(gf?`\nREGALO de ${gf.de} para ${gf.para} (${gf.email}) - Entregar el ${fd(gf.fecha)}${gf.mensaje?" - Mensaje: "+gf.mensaje:""}`:""),
     msg=`Hola! Ya pagué.\n${list}\nTotal: ${o.total}\nCódigo de pedido: ${o.code}`;
   $("mc").innerHTML=`<div class="mr" style="padding:26px 20px 24px"><h2>Tu pedido</h2><div class="oc">${esc(o.code)}</div>
-   ${o.items.map(x=>`<p class="ds" style="margin:6px 0"><b style="color:#fff">${(x.qty||1)>1?esc(x.qty)+" × ":""}${esc(x.title)}</b><br>${esc(x.plat)} · Licencia ${esc(x.lic)} · ${esc(x.price)}</p>`).join("")}<div class="mp">${esc(o.total)}</div>
-   <ol class="ol"><li>${esc(PAGO||"Pedime los datos de pago por Instagram.")}</li><li>Hacé el pago por el monto total indicado.</li><li>Tocá <b>Ya pagué</b> y mandame el comprobante.</li><li>Cuando vea que el pago llegó, te mando ${o.items.some(x=>(x.qty||1)>1)||o.items.length>1?"los juegos":"el juego"}.</li></ol>
-   <button class="btn" id="paid" style="width:100%">Ya pagué</button>
-   <div id="pf" hidden><p class="ds" style="color:#fff">Completá estos datos y adjuntá el <b>comprobante de pago</b>. Con tu código <b>${esc(o.code)}</b> identifico tu pedido.</p>
+   ${o.items.map(x=>`<p class="ds" style="margin:6px 0"><b style="color:#fff">${(x.qty||1)>1?esc(x.qty)+" × ":""}${esc(x.title)}</b><br>${esc(x.plat)} · Licencia ${esc(x.lic)} · ${esc(x.price)}</p>`).join("")}${gf?`<p class="ds" style="margin:6px 0">🎁 Regalo de <b style="color:#fff">${esc(gf.de)}</b> para <b style="color:#fff">${esc(gf.para)}</b> (${esc(gf.email)})<br>Entrega: <b style="color:#fff">${esc(fd(gf.fecha))}</b>${gf.mensaje?`<br>“${esc(gf.mensaje)}”`:""}</p>`:""}<div class="mp">${esc(o.total)}</div>
+   <ol class="ol"><li>${esc(PAGO||"Pedime los datos de pago por Instagram.")}</li><li>Hacé el pago por el monto total indicado.</li><li>Adjuntá abajo el comprobante de pago.</li><li>Cuando vea que el pago llegó, ${gf?"se lo mando a "+esc(gf.para)+" el "+esc(fd(gf.fecha))+".":"te mando "+(o.items.some(x=>(x.qty||1)>1)||o.items.length>1?"los juegos":"el juego")+"."}</li></ol>
+   <div id="pf"><h3 class="ph">Adjuntá tu comprobante de pago</h3>
    <form id="ff" action="${FORM_URL}" method="POST" enctype="multipart/form-data" target="fs">
-   <label class="fl">Nombre de quien hizo la transferencia<input class="fi" id="f-n" name="Nombre de quien transfirió" autocomplete="name"></label>
-   <label class="fl">Email donde querés recibir ${o.items.length>1?"los juegos":"el juego"}<input class="fi" id="f-e" name="email" value="${esc(me?me.email:"")}" type="email" autocomplete="email" inputmode="email"></label>
+   <label class="fl">Nombre de quien hizo la transferencia<input class="fi" id="f-n" name="Nombre de quien transfirió" value="${esc(gf?gf.de:(me?me.name:""))}" autocomplete="name"></label>
+   <label class="fl">${gf?"Tu Gmail (ahí te avisamos cuando esté listo)":"Email donde querés recibir "+(o.items.length>1?"los juegos":"el juego")}<input class="fi" id="f-e" name="email" value="${esc(me?me.email:"")}" type="email" autocomplete="email" inputmode="email"></label>
    <label class="fl">Comprobante de pago (foto o PDF)<input class="fi" id="f-f" name="Comprobante" type="file" accept="image/*,application/pdf"></label>
    <input type="hidden" name="_subject" value="Nuevo pago imagames ${esc(o.code)}"><input type="hidden" name="_captcha" value="false"><input type="hidden" name="_template" value="table">
    <input type="hidden" name="Código" value="${esc(o.code)}"><input type="hidden" name="Total" value="${esc(o.total)}"><textarea name="Pedido" style="display:none">${esc(list)}</textarea>
@@ -377,10 +398,10 @@ function renderOrder(){
    <details><summary class="clr">¿Preferís mandarlo por Instagram?</summary><div style="margin-top:10px"><button class="btn" id="cp" style="width:100%;margin-bottom:10px">Copiar mi pedido</button>
    <a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://instagram.com/${IG}" target="_blank" rel="noopener">Abrir Instagram @${esc(IG)}</a></div></details></div>
    <button class="clr" id="bk" style="margin-top:16px">← Volver</button></div>`;
-  $("paid").onclick=()=>{$("pf").hidden=false;$("paid").hidden=true};
   $("cp").onclick=async()=>{try{await navigator.clipboard.writeText(msg);$("cp").textContent="Copiado ✓"}catch(e){prompt("Copiá tu pedido:",msg)}};
   $("bk").onclick=()=>{ord=null;renderModal()};
-  $("send").onclick=async()=>{
+  const doSend=async()=>{
+    if($("send").disabled) return;
     const n=$("f-n").value.trim(), em=$("f-e").value.trim(), m=$("fm"); let f=$("f-f").files[0];
     if(!n||!/^\S+@\S+\.\S+$/.test(em)||!f){m.textContent="Completá tu nombre, un email válido y adjuntá el comprobante.";return}
     $("send").disabled=true; m.textContent="Enviando…"; f=await shrink(f);
@@ -390,9 +411,11 @@ function renderOrder(){
     sentFlag=true; $("ff").submit();
     $("fs").onload=()=>{ if(!sentFlag) return; sentFlag=false;
       if(o.fromCart){cart=[];saveCart()}
-      $("pf").innerHTML=`<p class="ds" style="color:#fff">✅ <b>¡Comprobante enviado!</b><br>Tu código es <b>${esc(o.code)}</b>. Cuando confirme que el pago llegó, te mando ${o.items.length>1?"los juegos":"el juego"} al mail <b>${esc(em)}</b>. Si en un rato no tenés novedades, escribime por Instagram.</p>
+      $("pf").innerHTML=`<h3 class="ph">¡Gracias! 🎉</h3><p class="ds" style="color:#fff">Recibimos tu comprobante. Tu código de pedido es <b>${esc(o.code)}</b>.<br>Te vamos a notificar a tu Gmail <b>${esc(em)}</b> cuando tu orden esté lista y cuándo va a ser entregada.${gf?`<br>Y a <b>${esc(gf.para)}</b> se le va a entregar el <b>${esc(fd(gf.fecha))}</b>, el día que elegiste.`:""}</p>
       <a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://instagram.com/${IG}" target="_blank" rel="noopener">Consultas por Instagram</a>`};
   };
+  $("send").onclick=doSend;
+  $("f-f").onchange=()=>{ if($("f-n").value.trim()&&/^\S+@\S+\.\S+$/.test($("f-e").value.trim())) doSend(); else $("fm").textContent="Completá tu nombre y tu Gmail, y tocá Enviar comprobante."};
 }
 const OWNER="el.mde34@gmail.com";
 let SBC=null,SBQ=[],me=null,acctMode="login",invTok=null;
@@ -666,6 +689,15 @@ begin if not public.es_staff() then raise exception 'sin permiso'; end if;
 
 revoke all on function public.auditar(text,text), public.atender_ticket(uuid), public.cerrar_ticket(uuid), public.guardar_credencial(text,text,text), public.ver_credencial(uuid) from public;
 grant execute on function public.auditar(text,text), public.atender_ticket(uuid), public.cerrar_ticket(uuid), public.guardar_credencial(text,text,text), public.ver_credencial(uuid) to authenticated;
+
+-- ===== PERMISOS DE TABLAS (necesarios en proyectos nuevos de Supabase) =====
+grant usage on schema public to anon, authenticated;
+grant insert on public.pedidos to anon;
+grant select, update on public.pedidos to authenticated;
+grant select, update on public.perfiles to authenticated;
+grant select, insert, delete on public.invitaciones to authenticated;
+grant select, insert on public.tickets to authenticated;
+grant select on public.auditoria to authenticated;
 `;
 const exit=()=>{history.pushState(null,"",location.pathname);location.reload()};
 const cp=async(t,b)=>{try{await navigator.clipboard.writeText(t);b.textContent="Copiado ✓"}catch(e){prompt("Copiá:",t)}};
@@ -714,7 +746,7 @@ async function load(){
   if(error){L.innerHTML='<p class="aerr">No tenés permiso o hubo un error.</p>';return}
   const t=term.toLowerCase(), rows=data.filter(o=>!t||[o.codigo,o.nombre,o.email].join(" ").toLowerCase().includes(t));
   L.innerHTML=rows.length?rows.map(o=>`<div class="aord"><span class="ast">${esc(o.estado)}</span><div class="acode">${esc(o.codigo)}</div><div class="am">${new Date(o.created_at).toLocaleString("es-AR")}</div><div><b>${esc(o.nombre)}</b> · ${esc(o.email)}</div>
-   ${(o.items||[]).map(x=>`<div style="margin:4px 0">${(x.qty||1)>1?esc(x.qty)+" × ":""}${esc(x.title)} · ${esc(x.plat)} · ${esc(x.lic)} · ${esc(x.price)}<div class="am">Ref: ${esc(x.sku)}</div></div>`).join("")}
+   ${(o.items||[]).map(x=>`<div style="margin:4px 0">${(x.qty||1)>1?esc(x.qty)+" × ":""}${esc(x.title)} · ${esc(x.plat)} · ${esc(x.lic)} · ${esc(x.price)}<div class="am">Ref: ${esc(x.sku)}</div>${x.regalo?`<div style="color:#ffb84d">🎁 REGALO de ${esc(x.regalo.de||"")} para ${esc(x.regalo.para)} · ${esc(x.regalo.email)} · Entregar el ${esc(x.regalo.fecha.split("-").reverse().join("/"))}${x.regalo.mensaje?"<br>“"+esc(x.regalo.mensaje)+"”":""}</div>`:""}</div>`).join("")}
    <div><b>Total: ${esc(o.total)}</b></div><div class="aacts">${o.comprobante_path?`<button data-p="${esc(o.comprobante_path)}">Ver comprobante</button>`:""}
    <button class="g" data-k="${esc(o.codigo)}">Guardar cuenta entregada</button><button class="g" data-s="pagado" data-id="${o.id}">Pagado</button><button class="g" data-s="entregado" data-id="${o.id}">Entregado</button><button class="g" data-s="problema" data-id="${o.id}">Problema</button></div></div>`).join(""):"Sin pedidos.";
   L.querySelectorAll("[data-p]").forEach(b=>b.onclick=async()=>{const {data}=await sb.storage.from("comprobantes").createSignedUrl(b.dataset.p,120);if(data)window.open(data.signedUrl,"_blank")});
@@ -779,4 +811,4 @@ if(!SB_URL||!SB_KEY) setup(); else getSb(c=>{sb=c;start()});
 })();
 </script>
 </body>
-</html>
+</html
