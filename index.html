@@ -121,6 +121,31 @@ img.aqr{width:200px;background:#fff;border-radius:8px;padding:6px}#adminroot pre
 #adminroot select{width:100%;background:#000;color:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px;font:inherit;margin:6px 0 10px}
 .lk{word-break:break-all;background:#000;border-radius:8px;padding:8px;margin:8px 0;font-size:12px}
 .ph{margin:18px 0 8px;font:800 17px "Trebuchet MS",sans-serif;color:#e2b3ff}
+.fq{margin-top:34px;scroll-margin-top:190px}.fq .sh{margin-top:0}
+.fq details{background:var(--card);border:1.5px solid var(--line);border-radius:12px;margin-bottom:10px;padding:0 14px}
+.fq details[open]{border-color:var(--glow);box-shadow:0 0 12px #b44cff44}
+.fq summary{cursor:pointer;padding:14px 0;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.fq summary::after{content:"+";color:var(--or);font-size:20px;line-height:1}.fq details[open] summary::after{content:"−"}
+.fq summary::-webkit-details-marker{display:none}.fq p{color:var(--mut);margin:0 0 14px}
+/* ===== Pulido visual ===== */
+.card,.pc{border-color:#6d35b8;box-shadow:0 0 6px #b44cff33}
+.card:hover,.card:active,.pc:hover,.pc:active{border-color:var(--glow);box-shadow:0 0 12px var(--glow),0 0 30px #b44cffaa}
+.grid .cv::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(transparent,#0a0415cc);pointer-events:none}
+.grid .old{opacity:.5;font-size:11px}
+.pct2{top:28px;right:6px;background:#1b0a35b3;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid var(--glow);border-radius:20px;padding:2px 8px;font-size:11px}
+.pbar{border-left:3px solid var(--glow)}.pbar.p5{border-left-color:#e2b3ff}.pbar.p4{border-left-color:#6aa6ff}.pbar.pb{border-left-color:#fff}
+#nav{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent)}
+#nav::after{content:"";flex:0 0 28px}#nav button{font-size:12px;padding:8px 10px;letter-spacing:1px}
+header.sc .logo{font-size:20px;margin-bottom:4px}header.sc .tl{display:none}header.sc #nav{margin-top:4px}header.sc #nav button{padding:4px 10px}
+header .logo,header #nav{transition:all .18s}
+main{padding-bottom:96px}#ig{width:50px;height:50px;right:12px;bottom:14px;opacity:.92}
+#ov{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#mc .chips{gap:0;display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#mc .chip{border:0;border-radius:0;padding:9px 18px}#mc .chip+.chip{border-left:1px solid var(--line)}
+.sk{aspect-ratio:4/5.6;border-radius:14px;border:1.5px solid #2a1650;background:linear-gradient(100deg,#12071f 30%,#2a1458 50%,#12071f 70%) 200% 0/300% 100%}
+@media(prefers-reduced-motion:no-preference){.sk{animation:shim 1.3s linear infinite}}
+@keyframes shim{to{background-position:-100% 0}}
+.chip.na{opacity:.5;border-style:dashed}
 </style>
 </head>
 <body>
@@ -134,7 +159,7 @@ img.aqr{width:200px;background:#fff;border-radius:8px;padding:6px}#adminroot pre
     </button>
     <button id="cartbtn" aria-label="Carrito"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><i id="cb"></i></button>
   </div>
-  <nav id="nav"><button class="on" data-n="home">Inicio</button><button data-n="sale">Ofertas</button><button data-n="PS5">PS5</button><button data-n="PS4">PS4</button><button data-n="all">Catálogo</button></nav>
+  <nav id="nav"><button class="on" data-n="home">Inicio</button><button data-n="sale">Ofertas</button><button data-n="PS5">PS5</button><button data-n="PS4">PS4</button><button data-n="all">Catálogo</button><button data-n="faq">Ayuda</button></nav>
   <div id="panel">
     <div class="grp"><b>Consola</b><div class="chips" id="fp"></div></div>
     <div class="grp"><b>Licencia</b><div class="chips" id="fl"></div></div>
@@ -151,8 +176,15 @@ img.aqr{width:200px;background:#fff;border-radius:8px;padding:6px}#adminroot pre
   <section id="s-sale" hidden><h2 class="sh">Ofertas destacadas</h2><div class="hrow" id="rsale"></div></section>
   <section id="s-top" hidden><h2 class="sh">Los más vendidos</h2><div class="hrow" id="rtop"></div></section>
   <h2 class="sh" id="catalogo">Catálogo</h2>
-  <p id="count"></p><div id="grid" class="grid"></div>
+  <p id="count"></p><div id="grid" class="grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
   <button id="more" hidden>Ver más juegos</button><p id="msg" hidden></p>
+<section id="faq" class="fq" aria-label="Preguntas frecuentes"><h2 class="sh">Cómo funciona · Preguntas frecuentes</h2>
+  <details><summary>¿Cuánto tarda la entrega de mi compra?</summary><p>La mayoría de las compras se entregan una vez confirmado el pago. El tiempo puede variar según la disponibilidad del producto. Si hay alguna demora, te avisaremos.</p></details>
+  <details><summary>¿Qué medios de pago aceptan?</summary><p>Aceptamos pagos en pesos argentinos (ARS) mediante Mercado Pago y transferencia u otros medios habilitados al momento de la compra.</p></details>
+  <details><summary>¿Qué pasa si tengo un problema con mi cuenta o juego?</summary><p>Podés comunicarte con nuestro soporte de IMA GAMES. Revisaremos tu caso y te ayudaremos a encontrar una solución según las condiciones de compra.</p></details>
+  <details><summary>¿Qué significa primaria y secundaria?</summary><p><b>Primaria:</b> permite utilizar el juego desde tu usuario personal, según las condiciones de activación de PlayStation.<br><b>Secundaria:</b> se utiliza desde el usuario que contiene el juego y requiere respetar las condiciones de acceso indicadas.</p></details>
+  <details><summary>¿Qué significa un producto A PEDIDO?</summary><p>Significa que el producto no está disponible para entrega inmediata y debe solicitarse previamente. Antes de pagar, consultanos disponibilidad, precio y tiempo estimado de entrega.</p></details>
+</section>
 </main>
 <div id="ov"><div id="md" role="dialog" aria-modal="true"><button id="x" aria-label="Cerrar">✕</button><div id="mc"></div></div></div>
 <script>
@@ -259,8 +291,8 @@ function render(){
   $("grid").innerHTML=list.slice(0,shown).map(g=>{
     const vs=g.v.filter(vOK), pv=vs.filter(v=>v.price_ars!=null).sort((x,y)=>x.price_ars-y.price_ars), v0=pv[0], stock=vs.some(v=>v.available_count>0);
     const p=v0?sell(v0.price_ars):null, rp=v0&&v0.on_sale?sell(v0.regular_price_ars):null, pct=rp&&p?Math.round((1-p/rp)*100):0;
-    const many=new Set(pv.map(v=>v.price_ars)).size>1, plats=[...new Set(vs.map(v=>v.platform))].sort().join(" · ");
-    return `<button class="card" data-id="${esc(g.id)}"><div class="cv"${g.thumb?` style="background-image:url('${esc(g.thumb)}')"`:""}><span class="pbar">${esc(plats)}</span>${g.thumb?"":esc(g.title)}${pct>0?`<span class="pct2">-${pct}%</span>`:""}${stock?"":'<span class="out">A pedido</span>'}</div>
+    const many=new Set(pv.map(v=>v.price_ars)).size>1, plats=[...new Set(vs.map(v=>v.platform))].sort().join(" · "), pcls=new Set(vs.map(v=>v.platform)).size>1?"pb":vs[0]&&vs[0].platform==="PS5"?"p5":"p4";
+    return `<button class="card" data-id="${esc(g.id)}"><div class="cv"${g.thumb?` style="background-image:url('${esc(g.thumb)}')"`:""}><span class="pbar ${pcls}">${esc(plats)}</span>${g.thumb?"":esc(g.title)}${pct>0?`<span class="pct2">-${pct}%</span>`:""}${stock?"":'<span class="out">A pedido</span>'}</div>
     <div class="inf"><div class="t">${esc(g.title)}</div>${rp?`<s class="old">${fmt(rp)}</s>`:""}<div class="pr">${p==null?"Consultar":`${many?"<small>desde</small>":""}${fmt(p)}`}</div></div></button>`;
   }).join("");
   $("more").hidden=list.length<=shown;
@@ -285,26 +317,25 @@ function renderModal(){
   if(ord) return renderOrder();
   const plats=[...new Set(g.v.map(v=>v.platform))].sort(), lics=[...new Set(g.v.map(v=>v.license))].sort();
   const find=(p,l)=>g.v.find(v=>v.platform===p&&v.license===l);
-  if(!sel.plat||!sel.lic||!find(sel.plat,sel.lic)){
+  if(!sel.plat||!sel.lic){
     const d=g.v.filter(v=>v.available_count>0).sort((a,b)=>a.price_ars-b.price_ars)[0]||[...g.v].sort((a,b)=>(a.price_ars??1e12)-(b.price_ars??1e12))[0];
     sel={plat:d.platform,lic:d.license};
   }
-  const v=find(sel.plat,sel.lic), p=sell(v.price_ars), rp=v.on_sale?sell(v.regular_price_ars):null, inS=v.available_count>0;
-  const desc=`Juego digital para ${plats.join(" y ")}. Licencia ${lics.map(l=>LIC[l]||l).join(" o ").toLowerCase()}. ${inS?"Entrega inmediata.":"Se entrega "+(v.delivery_eta||"a pedido")+"."}`;
-  const chip=(val,lab,on,ok,k)=>`<button class="chip${on?" on":""}" data-k="${k}" data-v="${val}"${ok?"":" disabled"}>${lab}</button>`;
+  const v=find(sel.plat,sel.lic), na=!v, p=v?sell(v.price_ars):null, rp=v&&v.on_sale?sell(v.regular_price_ars):null, inS=!!v&&v.available_count>0;
+  const desc=`Juego digital para ${plats.join(" y ")}. Licencia ${lics.map(l=>LIC[l]||l).join(" o ").toLowerCase()}. ${inS?"Entrega inmediata.":"Se entrega "+((v&&v.delivery_eta)||"a pedido")+"."}`;
+  const chip=(val,lab,on,ok,k)=>`<button class="chip${on?" on":""}${ok?"":" na"}" data-k="${k}" data-v="${val}">${lab}</button>`;
   $("mc").innerHTML=`<div class="mi">
    ${g.cover?`<img class="big" src="${esc(g.cover)}" alt="${esc(g.title)}">`:`<div class="big">${esc(g.title)}</div>`}
    <div class="mr"><h2>${esc(g.title)}</h2><p class="ds">${esc(desc)}</p>
-    <div class="grp"><b>Consola</b><div class="chips">${plats.map(x=>chip(x,x,x===sel.plat,lics.some(l=>find(x,l)),"plat")).join("")}</div></div>
-    <div class="grp"><b>Licencia</b><div class="chips">${lics.map(x=>chip(x,LIC[x]||x,x===sel.lic,plats.some(pp=>find(pp,x)),"lic")).join("")}</div></div>
-    <div class="mp">${p==null?"Consultar":fmt(p)}${rp?`<s>${fmt(rp)}</s>`:""}</div>
-    <div class="sb" style="color:${inS?"var(--ok)":"var(--mut)"}">${inS?`En stock (${v.available_count}) · entrega inmediata`:"Sin stock · "+esc(v.delivery_eta||"a pedido")}</div>
-    ${giftOn()?'<button class="buy sec" id="gift">🎁 Regalar</button>':""}<button class="buy sec" id="addc">Agregar al carrito</button><button class="buy" id="buy">Comprar ahora</button>
+    <div class="grp"><b>Consola</b><div class="chips">${plats.map(x=>chip(x,x,x===sel.plat,!!find(x,sel.lic),"plat")).join("")}</div></div>
+    <div class="grp"><b>Licencia</b><div class="chips">${lics.map(x=>chip(x,LIC[x]||x,x===sel.lic,!!find(sel.plat,x),"lic")).join("")}</div></div>
+    <div class="pl" style="margin:-2px 0 12px">Disponible: ${[...new Set(g.v.map(x=>x.platform+" "+(LIC[x.license]||x.license)))].sort().map(esc).join(" · ")}</div>
+    <div class="mp"${na?' style="display:none"':""}>${p==null?"Consultar":fmt(p)}${rp?`<s>${fmt(rp)}</s>`:""}</div>
+    ${na?'<div class="sb" style="color:#ff9bd0">Esta combinación no está disponible para este juego. Elegí otra opción.</div>':`<div class="sb" style="color:${inS?"var(--ok)":"var(--mut)"}">${inS?`En stock (${v.available_count}) · entrega inmediata`:"Sin stock · "+esc(v.delivery_eta||"a pedido")}</div>`}
+    ${giftOn()?'<button class="buy sec" id="gift"${na?" disabled":""}>🎁 Regalar</button>':""}<button class="buy sec" id="addc"${na?" disabled":""}>Agregar al carrito</button><button class="buy" id="buy"${na?" disabled":""}>Comprar ahora</button>
    </div></div>`;
   $("mc").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
     sel[b.dataset.k]=b.dataset.v;
-    const o=b.dataset.k==="plat"?"lic":"plat"; // si la combinación no existe, ajusta la otra opción
-    if(!find(sel.plat,sel.lic)){const alt=g.v.find(x=>x[b.dataset.k==="plat"?"platform":"license"]===b.dataset.v); sel={plat:alt.platform,lic:alt.license}}
     renderModal()});
   $("buy").onclick=()=>{
     const code="IMG-"+Math.random().toString(36).slice(2,7).toUpperCase();
@@ -538,11 +569,13 @@ if(!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(()=>{
 },3500);
 document.addEventListener("click",e=>{const c=e.target.closest("#car [data-id],.hrow [data-id]");if(c)openM(c.dataset.id)});
 $("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;const n=b.dataset.n;
+  if(n==="faq"){$("faq").scrollIntoView({behavior:"smooth"});return}
   F={plat:/^PS/.test(n)?n:"",lic:"",stock:false,sale:n==="sale"};shown=PAGE;drawFilters();render();
   document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));
   if(n==="home")scrollTo({top:0,behavior:"smooth"});else $("catalogo").scrollIntoView({behavior:"smooth"})};
 $("x").onclick=closeM; $("ov").onclick=e=>{if(e.target.id==="ov")closeM()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeM()});
+{let sc=false;addEventListener("scroll",()=>{const y=scrollY;if(!sc&&y>60)sc=true;else if(sc&&y<20)sc=false;document.querySelector("header").classList.toggle("sc",sc)},{passive:true})}
 $("acct").onclick=()=>openAcct();
 if(SB_URL&&SB_KEY&&location.hash!=="#admin") getSb(async()=>{await loadMe();const m=location.hash.match(/^#invitar=([0-9a-f-]{36})$/i);if(m)openAcct("reg",m[1])});
 $("cartbtn").onclick=openCart; updCart();
