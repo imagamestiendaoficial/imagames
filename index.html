@@ -146,6 +146,8 @@ main{padding-bottom:96px}#ig{width:50px;height:50px;right:12px;bottom:14px;opaci
 @media(prefers-reduced-motion:no-preference){.sk{animation:shim 1.3s linear infinite}}
 @keyframes shim{to{background-position:-100% 0}}
 .chip.na{opacity:.5;border-style:dashed}
+.sug{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:14px;padding:12px 14px;border:1.5px dashed var(--glow);border-radius:14px;background:#1b0a35}.sug .btn{padding:10px 16px;flex:0 0 auto}.sug .pl{margin-top:2px}
+#s-plus{scroll-margin-top:190px}
 </style>
 </head>
 <body>
@@ -159,7 +161,7 @@ main{padding-bottom:96px}#ig{width:50px;height:50px;right:12px;bottom:14px;opaci
     </button>
     <button id="cartbtn" aria-label="Carrito"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><i id="cb"></i></button>
   </div>
-  <nav id="nav"><button class="on" data-n="home">Inicio</button><button data-n="sale">Ofertas</button><button data-n="PS5">PS5</button><button data-n="PS4">PS4</button><button data-n="all">Catálogo</button><button data-n="faq">Ayuda</button></nav>
+  <nav id="nav"><button class="on" data-n="home">Inicio</button><button data-n="sale">Ofertas</button><button data-n="PS5">PS5</button><button data-n="PS4">PS4</button><button data-n="all">Catálogo</button><button data-n="plus" id="navplus">PS Plus</button><button data-n="faq">Ayuda</button></nav>
   <div id="panel">
     <div class="grp"><b>Consola</b><div class="chips" id="fp"></div></div>
     <div class="grp"><b>Licencia</b><div class="chips" id="fl"></div></div>
@@ -175,6 +177,7 @@ main{padding-bottom:96px}#ig{width:50px;height:50px;right:12px;bottom:14px;opaci
   <div id="cdw" hidden><div class="cl">Las ofertas terminan en</div><div class="ct" id="ct"></div></div>
   <section id="s-sale" hidden><h2 class="sh">Ofertas destacadas</h2><div class="hrow" id="rsale"></div></section>
   <section id="s-top" hidden><h2 class="sh">Los más vendidos</h2><div class="hrow" id="rtop"></div></section>
+  <section id="s-plus"><h2 class="sh">PS Plus</h2><div class="hrow" id="rplus"></div></section>
   <h2 class="sh" id="catalogo">Catálogo</h2>
   <p id="count"></p><div id="grid" class="grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
   <button id="more" hidden>Ver más juegos</button><p id="msg" hidden></p>
@@ -311,6 +314,7 @@ function drawFilters(){
 }
 
 function renderModal(){
+  if(open==="__plus"){ if(ord) return renderOrder(); closeM(); return }
   if(open==="__acct") return renderAcct();
   if(open==="__cart") return ord?renderOrder():renderCart();
   const g=games.find(x=>x.id===open); if(!g){closeM();return}
@@ -332,11 +336,12 @@ function renderModal(){
     <div class="pl" style="margin:-2px 0 12px">Disponible: ${[...new Set(g.v.map(x=>x.platform+" "+(LIC[x.license]||x.license)))].sort().map(esc).join(" · ")}</div>
     <div class="mp"${na?' style="display:none"':""}>${p==null?"Consultar":fmt(p)}${rp?`<s>${fmt(rp)}</s>`:""}</div>
     ${na?'<div class="sb" style="color:#ff9bd0">Esta combinación no está disponible para este juego. Elegí otra opción.</div>':`<div class="sb" style="color:${inS?"var(--ok)":"var(--mut)"}">${inS?`En stock (${v.available_count}) · entrega inmediata`:"Sin stock · "+esc(v.delivery_eta||"a pedido")}</div>`}
-    ${giftOn()?'<button class="buy sec" id="gift"${na?" disabled":""}>🎁 Regalar</button>':""}<button class="buy sec" id="addc"${na?" disabled":""}>Agregar al carrito</button><button class="buy" id="buy"${na?" disabled":""}>Comprar ahora</button>
+    ${giftOn()?'<button class="buy sec" id="gift"${na?" disabled":""}>🎁 Regalar</button>':""}<button class="buy sec" id="addc"${na?" disabled":""}>Agregar al carrito</button><button class="buy" id="buy"${na?" disabled":""}>Comprar ahora</button>${needsPlus(g.title)?sugHtml():""}
    </div></div>`;
   $("mc").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
     sel[b.dataset.k]=b.dataset.v;
     renderModal()});
+  bindPlus();
   $("buy").onclick=()=>{
     const code="IMG-"+Math.random().toString(36).slice(2,7).toUpperCase();
     ord={code,items:[{title:g.title,plat:v.platform,lic:LIC[v.license]||v.license,price:p==null?"Consultar":fmt(p),sku:v.provider_variant_id||g.title}],total:p==null?"Consultar":fmt(p),fromCart:false};
@@ -378,12 +383,12 @@ function renderCart(){
   $("mc").innerHTML=`<div class="mr" style="padding:26px 20px 24px"><h2>Tu carrito (${units})</h2>
    ${rows.map(r=>`<div class="cr"><div><b>${esc(r.it.title)}</b><div class="pl">${esc(r.it.plat)} · Licencia ${esc(LIC[r.it.license]||r.it.license)}${r.price==null?" · <span style=\"color:#ff7a7a\">No disponible</span>":r.v.available_count>0?"":" · A pedido"}</div></div>
      <div class="qt"><button class="qb" data-i="${r.i}" data-d="-1" aria-label="Menos">−</button><span>${r.it.qty||1}</span><button class="qb" data-i="${r.i}" data-d="1" aria-label="Más">+</button></div><div class="cp">${r.price==null?"—":fmt(r.price*(r.it.qty||1))}</div><button class="rm" data-i="${r.i}" aria-label="Quitar">✕</button></div>`).join("")}
-   <div class="ct2"><span>Total</span><b>${fmt(total)}</b></div>
+   ${cart.some(c=>needsPlus(c.title))&&!cart.some(c=>isPlus(c.title))?sugHtml():""}<div class="ct2"><span>Total</span><b>${fmt(total)}</b></div>
    <button class="btn" id="go" style="width:100%"${okRows.length?"":" disabled"}>Pagar</button>
    <button class="clr" id="cs" style="margin:14px 14px 0 0">Seguir comprando</button><button class="clr" id="ce" style="margin-top:14px">Vaciar carrito</button></div>`;
   $("mc").querySelectorAll(".qb").forEach(b=>b.onclick=()=>{const it=cart[+b.dataset.i],q=Math.min(10,Math.max(1,(it.qty||1)+(+b.dataset.d)));it.qty=q;saveCart();renderCart()});
   $("mc").querySelectorAll(".rm").forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.i,1);saveCart();renderCart()});
-  $("cs").onclick=closeM; $("ce").onclick=()=>{cart=[];saveCart();renderCart()};
+  $("cs").onclick=closeM; $("ce").onclick=()=>{cart=[];saveCart();renderCart()}; bindPlus();
   $("go").onclick=()=>{
     const code="IMG-"+Math.random().toString(36).slice(2,7).toUpperCase();
     ord={code,items:okRows.map(r=>({title:r.it.title,plat:r.it.plat,lic:LIC[r.it.license]||r.it.license,price:fmt(r.price*(r.it.qty||1)),unit:fmt(r.price),qty:r.it.qty||1,sku:r.it.sku})),total:fmt(total),fromCart:true};
@@ -412,10 +417,10 @@ function renderGift(g,v,p){
   };
 }
 function renderOrder(){
-  const o=ord, gf=o.items.length===1&&o.items[0].regalo, fd=d=>d.split("-").reverse().join("/"), list=o.items.map((x,i)=>`${i+1}) ${(x.qty||1)>1?x.qty+" x ":""}${x.title} - ${x.plat} - Licencia ${x.lic} - ${(x.qty||1)>1?x.unit+" c/u = ":""}${x.price} - Ref: ${x.sku}`).join("\n")+(gf?`\nREGALO de ${gf.de} para ${gf.para} (${gf.email}) - Entregar el ${fd(gf.fecha)}${gf.mensaje?" - Mensaje: "+gf.mensaje:""}`:""),
+  const o=ord, gf=o.items.length===1&&o.items[0].regalo, fd=d=>d.split("-").reverse().join("/"), list=o.items.map((x,i)=>`${i+1}) ${(x.qty||1)>1?x.qty+" x ":""}${x.title} - ${x.plat}${x.lic?" - Licencia "+x.lic:""} - ${(x.qty||1)>1?x.unit+" c/u = ":""}${x.price} - Ref: ${x.sku}`).join("\n")+(gf?`\nREGALO de ${gf.de} para ${gf.para} (${gf.email}) - Entregar el ${fd(gf.fecha)}${gf.mensaje?" - Mensaje: "+gf.mensaje:""}`:""),
     msg=`Hola! Ya pagué.\n${list}\nTotal: ${o.total}\nCódigo de pedido: ${o.code}`;
   $("mc").innerHTML=`<div class="mr" style="padding:26px 20px 24px"><h2>Tu pedido</h2><div class="oc">${esc(o.code)}</div>
-   ${o.items.map(x=>`<p class="ds" style="margin:6px 0"><b style="color:#fff">${(x.qty||1)>1?esc(x.qty)+" × ":""}${esc(x.title)}</b><br>${esc(x.plat)} · Licencia ${esc(x.lic)} · ${esc(x.price)}</p>`).join("")}${gf?`<p class="ds" style="margin:6px 0">🎁 Regalo de <b style="color:#fff">${esc(gf.de)}</b> para <b style="color:#fff">${esc(gf.para)}</b> (${esc(gf.email)})<br>Entrega: <b style="color:#fff">${esc(fd(gf.fecha))}</b>${gf.mensaje?`<br>“${esc(gf.mensaje)}”`:""}</p>`:""}<div class="mp">${esc(o.total)}</div>
+   ${o.items.map(x=>`<p class="ds" style="margin:6px 0"><b style="color:#fff">${(x.qty||1)>1?esc(x.qty)+" × ":""}${esc(x.title)}</b><br>${esc(x.plat)}${x.lic?" · Licencia "+esc(x.lic):""} · ${esc(x.price)}</p>`).join("")}${gf?`<p class="ds" style="margin:6px 0">🎁 Regalo de <b style="color:#fff">${esc(gf.de)}</b> para <b style="color:#fff">${esc(gf.para)}</b> (${esc(gf.email)})<br>Entrega: <b style="color:#fff">${esc(fd(gf.fecha))}</b>${gf.mensaje?`<br>“${esc(gf.mensaje)}”`:""}</p>`:""}<div class="mp">${esc(o.total)}</div>
    <ol class="ol"><li>${esc(PAGO||"Pedime los datos de pago por Instagram.")}</li><li>Hacé el pago por el monto total indicado.</li><li>Adjuntá abajo el comprobante de pago.</li><li>Cuando vea que el pago llegó, ${gf?"se lo mando a "+esc(gf.para)+" el "+esc(fd(gf.fecha))+".":"te mando "+(o.items.some(x=>(x.qty||1)>1)||o.items.length>1?"los juegos":"el juego")+"."}</li></ol>
    <div id="pf"><h3 class="ph">Adjuntá tu comprobante de pago</h3>
    <form id="ff" action="${FORM_URL}" method="POST" enctype="multipart/form-data" target="fs">
@@ -528,6 +533,29 @@ function pick(g){ // variante a mostrar: la de mayor descuento si hay oferta, si
   const sale=g.v.filter(v=>v.on_sale&&v.regular_price_ars&&v.price_ars!=null).sort((x,y)=>(y.regular_price_ars-y.price_ars)/y.regular_price_ars-(x.regular_price_ars-x.price_ars)/x.regular_price_ars);
   return sale[0]||[...g.v].sort((x,y)=>(x.price_ars??1e12)-(y.price_ars??1e12))[0];
 }
+// ===== Sugerencia de PS Plus =====
+// El proveedor no avisa qué juegos piden PS Plus para jugar online: esta lista es editable (agregá nombres en minúscula).
+const PLUS_JUEGOS=["ea sports fc","fifa","call of duty","battlefield","mortal kombat","grand theft auto","red dead","nba 2k","madden","nhl","ufc","wwe","tekken","street fighter","minecraft","rainbow six","elden ring","dark souls","it takes two","dead by daylight","f1","gran turismo","the crew","overcooked","diablo","borderlands","far cry","the division","for honor","watch dogs"];
+const isPlus=t=>/\bps\s?plus\b|playstation plus/.test(norm(t));
+const needsPlus=t=>{if(isPlus(t))return false;const ts=" "+toks(t).join(" ")+" ";return PLUS_JUEGOS.some(k=>ts.includes(" "+k+" "))};
+const plusItems=()=>games.filter(g=>isPlus(g.title));
+const sugHtml=()=>`<div class="sug"><div><b>¿Querés jugar online?</b><div class="pl">Este juego necesita PS Plus para el modo online. ¿Sumás un mes?</div></div><button class="btn" data-plus>Comprar</button></div>`;
+// Planes de PS Plus que se venden desde la página. Completá "precio" (en pesos, número) para activarlos.
+const PLUS_PLANES=[
+  {nombre:"PS Plus Essential · 1 mes",dur:"1 MES",precio:null,sku:"ps-plus-essential-1m"},
+  {nombre:"PS Plus Essential · 3 meses",dur:"3 MESES",precio:null,sku:"ps-plus-essential-3m"},
+  {nombre:"PS Plus Essential · 12 meses",dur:"12 MESES",precio:null,sku:"ps-plus-essential-12m"}];
+const planCard=(p,i)=>`<div class="pc"><div class="cv" style="aspect-ratio:16/9;background:linear-gradient(135deg,#2a1458,#6d35b8);cursor:default"><span class="pct" style="background:#fff;color:#2a1458">PS Plus</span><b style="font:900 26px Impact,sans-serif;color:#fff;text-shadow:0 0 12px var(--glow)">${esc(p.dur)}</b></div>
+  <div class="inf"><div class="pl">PS4 / PS5 · Online y juegos mensuales</div><div class="t">${esc(p.nombre)}</div><div class="pr">${p.precio==null?"Consultar":fmt(p.precio)}</div><button class="btn" data-pp="${i}">Comprar</button></div></div>`;
+function buildPlus(){$("rplus").innerHTML=PLUS_PLANES.map(planCard).join("")+plusItems().map(pcard).join("")}
+function buyPlan(i){
+  const p=PLUS_PLANES[i]; if(p.precio==null){toast("Precio a confirmar. Consultanos por Instagram.");return}
+  const price=fmt(p.precio), code="IMG-"+Math.random().toString(36).slice(2,7).toUpperCase();
+  open="__plus"; ord={code,items:[{title:p.nombre,plat:"PS4 / PS5",lic:"",price,sku:p.sku}],total:price,fromCart:false};
+  $("ov").classList.add("on"); document.body.style.overflow="hidden"; renderModal();
+}
+function goPlus(){closeM(); setTimeout(()=>$("s-plus").scrollIntoView({behavior:"smooth"}),60)}
+function bindPlus(){document.querySelectorAll("#mc [data-plus]").forEach(b=>b.onclick=goPlus)}
 function pcard(g){
   const v=pick(g), p=sell(v.price_ars), rp=v.on_sale?sell(v.regular_price_ars):null, pct=rp&&p?Math.round((1-p/rp)*100):0;
   const plats=[...new Set(g.v.map(x=>x.platform))].sort().join(" / "), img=g.thumb||g.cover;
@@ -542,6 +570,7 @@ function buildRows(){
   const top=games.filter(g=>g.rank!=null).sort((a,b)=>a.rank-b.rank).slice(0,15);
   $("rsale").innerHTML=sale.map(pcard).join(""); $("s-sale").hidden=!sale.length;
   $("rtop").innerHTML=top.map(pcard).join(""); $("s-top").hidden=!top.length;
+  buildPlus();
   const now=Date.now(); endAt=0;
   for(const g of games)for(const v of g.v) if(v.on_sale&&v.offer_ends_at){const e=Date.parse(v.offer_ends_at); if(e>now&&(!endAt||e<endAt))endAt=e}
   tick();
@@ -567,9 +596,11 @@ if(!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(()=>{
   const c=$("car"),n=c.children.length; if(carPause||n<2||open) return;
   ci=(ci+1)%n; c.scrollTo({left:c.children[ci].offsetLeft-c.offsetLeft-(c.clientWidth-c.children[ci].clientWidth)/2,behavior:"smooth"});
 },3500);
-document.addEventListener("click",e=>{const c=e.target.closest("#car [data-id],.hrow [data-id]");if(c)openM(c.dataset.id)});
+document.addEventListener("click",e=>{const pp=e.target.closest("[data-pp]");if(pp){buyPlan(+pp.dataset.pp);return}
+  const c=e.target.closest("#car [data-id],.hrow [data-id]");if(c)openM(c.dataset.id)});
 $("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;const n=b.dataset.n;
   if(n==="faq"){$("faq").scrollIntoView({behavior:"smooth"});return}
+  if(n==="plus"){$("s-plus").scrollIntoView({behavior:"smooth"});return}
   F={plat:/^PS/.test(n)?n:"",lic:"",stock:false,sale:n==="sale"};shown=PAGE;drawFilters();render();
   document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));
   if(n==="home")scrollTo({top:0,behavior:"smooth"});else $("catalogo").scrollIntoView({behavior:"smooth"})};
@@ -578,7 +609,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeM()});
 {let sc=false;addEventListener("scroll",()=>{const y=scrollY;if(!sc&&y>60)sc=true;else if(sc&&y<20)sc=false;document.querySelector("header").classList.toggle("sc",sc)},{passive:true})}
 $("acct").onclick=()=>openAcct();
 if(SB_URL&&SB_KEY&&location.hash!=="#admin") getSb(async()=>{await loadMe();const m=location.hash.match(/^#invitar=([0-9a-f-]{36})$/i);if(m)openAcct("reg",m[1])});
-$("cartbtn").onclick=openCart; updCart();
+buildPlus(); $("cartbtn").onclick=openCart; updCart();
 $("fbtn").onclick=()=>{const on=$("panel").classList.toggle("on");$("fbtn").setAttribute("aria-expanded",on)};
 let qt;$("q").oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{shown=PAGE;render()},130)}; $("sort").onchange=()=>{shown=PAGE;render()};
 $("more").onclick=()=>{shown+=PAGE;render()};
@@ -844,4 +875,4 @@ if(!SB_URL||!SB_KEY) setup(); else getSb(c=>{sb=c;start()});
 })();
 </script>
 </body>
-</html
+</html>
