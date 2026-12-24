@@ -4,10 +4,10 @@
 
 [[redirects]]
   from = "/api/catalog"
-  to = "/.netlify/functions/catalog"
+  to = "/.netlify/functions/img"
   status = 200
 
 [[redirects]]
-  from = "/api/img"
-  to = "/.netlify/functions/img"
+  from = "/*"
+  to = "/.index.html"
   status = 200
