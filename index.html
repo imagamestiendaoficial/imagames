@@ -233,7 +233,7 @@ async function load(){
     const r=await fetch("/api/catalog"); const d=await r.json(); if(!d.ok) throw 0;
     games=group(d.items); $("msg").hidden=true;
   }catch(e){ if(!games.length){games=group(DEMO);$("msg").hidden=false;$("msg").textContent="No se pudo cargar el catálogo. Mostrando ejemplo."} }
-  render(); buildRows(); buildCar(); if(open&&!ord&&open!=="__acct") renderModal();
+  render(); buildRows(); buildCar(); if(!routed){routed=true;routePath()} if(open&&!ord&&open!=="__acct") renderModal();
 }
 
 
@@ -524,8 +524,21 @@ function renderAcct(){
     afterAuth();
   };
 }
-function openM(id){open=id;sel={};ord=null;$("ov").classList.add("on");document.body.style.overflow="hidden";renderModal()}
-function closeM(){open=null;ord=null;$("ov").classList.remove("on");document.body.style.overflow=""}
+// ===== Enlaces por juego: imagames.netlify.app/nombre-del-juego =====
+const slug=t=>norm(String(t)).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+let routed=false;
+function routePath(){
+  const p=decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g,"")); if(!p||p==="index.html") return;
+  let g=games.find(x=>slug(x.id)===slug(p));
+  if(!g){const C=qCands(p.replace(/[-_]+/g," ")); let best=0; for(const x of games){const sc=gscore(x,C); if(sc>best){best=sc;g=x}} if(best<.9) g=null}
+  if(g) openM(g.id,true); else history.replaceState(null,"","/");
+}
+addEventListener("popstate",()=>{const p=location.pathname.replace(/^\/+|\/+$/g,""); if(!p){if(open)closeM()} else routePath()});
+function openM(id,np){
+  if(!np) history.pushState(null,"","/"+slug(id));
+  const gg=games.find(x=>x.id===id); if(gg) document.title=gg.title+" · imagames";
+  open=id;sel={};ord=null;$("ov").classList.add("on");document.body.style.overflow="hidden";renderModal()}
+function closeM(){open=null;ord=null;document.title="imagames";if(location.pathname!=="/")history.replaceState(null,"","/");$("ov").classList.remove("on");document.body.style.overflow=""}
 
 $("grid").onclick=e=>{const c=e.target.closest(".card");if(c)openM(c.dataset.id)};
 let carKey="";
@@ -875,4 +888,4 @@ if(!SB_URL||!SB_KEY) setup(); else getSb(c=>{sb=c;start()});
 })();
 </script>
 </body>
-</html>
+</html
